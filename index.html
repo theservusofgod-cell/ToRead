@@ -1,0 +1,3160 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <!-- Essential iOS & Responsive Viewport Meta Tags -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Nocturne" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Nocturne — Book, Manga &amp; Manhwa PDF Reader</title>
+
+  <!-- Typography: Inter (UI) + Instrument Serif (Editorial Headings) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'system-ui', 'sans-serif'],
+            serif: ['Instrument Serif', 'Georgia', 'New York', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Mozilla PDF.js (v3.11.174 stable UMD build) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0d0d10;
+      --surface-2: #17171b;
+      --border: rgba(255, 255, 255, 0.085);
+      --text: #f5f5f7;
+      --muted: #8e8e96;
+      --glass: rgba(12, 12, 14, 0.82);
+      --accent: #e5b869;
+      --accent-soft: rgba(229, 184, 105, 0.16);
+      --accent-ink: #110f0a;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --page-brightness: 1;
+      --page-filter: none;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+      overscroll-behavior-y: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Curated Theme Presets */
+    body.theme-oled {
+      --bg: #000000;
+      --surface: #0d0d10;
+      --surface-2: #17171b;
+      --border: rgba(255, 255, 255, 0.085);
+      --text: #f5f5f7;
+      --muted: #8e8e96;
+      --glass: rgba(12, 12, 14, 0.84);
+    }
+    body.theme-midnight {
+      --bg: #0d1017;
+      --surface: #141923;
+      --surface-2: #1d2432;
+      --border: rgba(210, 224, 255, 0.09);
+      --text: #eef2fa;
+      --muted: #8c98b0;
+      --glass: rgba(16, 21, 30, 0.84);
+    }
+    body.theme-graphite {
+      --bg: #121214;
+      --surface: #1a1a1e;
+      --surface-2: #24242a;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f2f2f4;
+      --muted: #9898a2;
+      --glass: rgba(22, 22, 26, 0.86);
+    }
+    body.theme-dusk {
+      --bg: #160c11;
+      --surface: #211219;
+      --surface-2: #2d1923;
+      --border: rgba(255, 210, 225, 0.09);
+      --text: #f8edf1;
+      --muted: #ad8f9b;
+      --glass: rgba(28, 15, 21, 0.85);
+    }
+    body.theme-sepia {
+      --bg: #efe5cf;
+      --surface: #f6eedc;
+      --surface-2: #e7dbc0;
+      --border: rgba(74, 53, 28, 0.14);
+      --text: #2a2117;
+      --muted: #6e5c45;
+      --glass: rgba(244, 236, 216, 0.88);
+    }
+    body.theme-paper {
+      --bg: #f6f6f7;
+      --surface: #ffffff;
+      --surface-2: #ececef;
+      --border: rgba(0, 0, 0, 0.09);
+      --text: #141416;
+      --muted: #6b6b73;
+      --glass: rgba(255, 255, 255, 0.88);
+    }
+
+    .app-bg { background-color: var(--bg); color: var(--text); }
+    .app-surface { background-color: var(--surface); border-color: var(--border); }
+    .app-surface-2 { background-color: var(--surface-2); border-color: var(--border); }
+    .app-border { border-color: var(--border); }
+    .app-muted { color: var(--muted); }
+    .app-accent { color: var(--accent); }
+    .app-accent-bg { background-color: var(--accent); color: var(--accent-ink); }
+    .app-accent-soft { background-color: var(--accent-soft); color: var(--accent); }
+    .app-glass {
+      background-color: var(--glass);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border-color: var(--border);
+    }
+    body.reduced-transparency .app-glass {
+      background-color: var(--surface) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    /* Safe Area Spacing */
+    .safe-pt { padding-top: max(12px, var(--safe-top)); }
+    .safe-pb { padding-bottom: max(12px, var(--safe-bottom)); }
+    .safe-top-hud { padding-top: max(10px, var(--safe-top)); }
+    .safe-bottom-hud { padding-bottom: max(14px, var(--safe-bottom)); }
+
+    /* PDF Canvas Filters (Strictly isolated to PDF page canvases) */
+    .pdf-canvas-filter {
+      filter: var(--page-filter) brightness(var(--page-brightness));
+      transition: filter 0.22s ease;
+    }
+
+    /* Sleek Range Sliders */
+    input[type="range"].nocturne-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].nocturne-slider::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border);
+    }
+    input[type="range"].nocturne-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 999px;
+      background: var(--accent);
+      margin-top: -6.5px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), 0 0 0 3px var(--accent-soft);
+      transition: transform 0.14s ease;
+    }
+    input[type="range"].nocturne-slider:active::-webkit-slider-thumb {
+      transform: scale(1.16);
+    }
+    input[type="range"].nocturne-slider::-moz-range-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border);
+    }
+    input[type="range"].nocturne-slider::-moz-range-thumb {
+      height: 18px;
+      width: 18px;
+      border: none;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .scrubber-wrap { position: relative; display: flex; align-items: center; }
+    .scrubber-fill {
+      position: absolute;
+      left: 0;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--accent);
+      pointer-events: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .thin-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(128, 128, 140, 0.35);
+      border-radius: 999px;
+    }
+
+    .ios-scroll {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pageTurnNext {
+      from { opacity: 0.4; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes pageTurnPrev {
+      from { opacity: 0.4; transform: translateX(-18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes shimmer {
+      0% { opacity: 0.35; }
+      50% { opacity: 0.65; }
+      100% { opacity: 0.35; }
+    }
+    .anim-fade-up { animation: fadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-page-next { animation: pageTurnNext 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+    .anim-page-prev { animation: pageTurnPrev 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+    .slot-skeleton { animation: shimmer 1.6s ease-in-out infinite; }
+
+    .cover-shadow {
+      box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .hud-transition {
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    #focus-guide {
+      background: linear-gradient(
+        to bottom,
+        rgba(0,0,0,0.68) 0%,
+        rgba(0,0,0,0.68) 32%,
+        rgba(0,0,0,0) 40%,
+        rgba(0,0,0,0) 64%,
+        rgba(0,0,0,0.68) 72%,
+        rgba(0,0,0,0.68) 100%
+      );
+      pointer-events: none;
+    }
+
+    /* Layout Modes: explicit iPhone / Desktop overrides */
+    body.layout-desktop #desktop-sidebar { display: flex !important; }
+    body.layout-desktop #iphone-bottom-nav { display: none !important; }
+    body.layout-desktop #main-shell-content { padding-bottom: 24px !important; }
+
+    body.layout-iphone #desktop-sidebar { display: none !important; }
+    body.layout-iphone #iphone-bottom-nav { display: flex !important; }
+    body.layout-iphone #main-shell-content { padding-bottom: 84px !important; }
+
+    body.layout-auto #desktop-sidebar { display: none; }
+    body.layout-auto #iphone-bottom-nav { display: flex; }
+    body.layout-auto #main-shell-content { padding-bottom: 84px; }
+    @media (min-width: 1024px) {
+      body.layout-auto #desktop-sidebar { display: flex; }
+      body.layout-auto #iphone-bottom-nav { display: none; }
+      body.layout-auto #main-shell-content { padding-bottom: 24px; }
+    }
+  </style>
+</head>
+<body class="theme-oled layout-auto app-bg min-h-screen antialiased selection:bg-[#e5b869]/30">
+
+  <!-- Hidden global file inputs -->
+  <input type="file" id="pdf-file-input" accept=".pdf,application/pdf" multiple class="hidden" />
+  <input type="file" id="backup-file-input" accept=".json,application/json" class="hidden" />
+
+  <!-- =================================================================== -->
+  <!-- 1. MAIN APP SHELL (Library / Playlists / Discover / Notes)          -->
+  <!-- =================================================================== -->
+  <div id="library-view" class="min-h-screen flex flex-col">
+
+    <!-- Sticky Frosted Header -->
+    <header class="sticky top-0 z-30 app-glass border-b safe-pt pb-3 px-4 sm:px-6 lg:px-6">
+      <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-2.5">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl app-accent-soft border border-white/10 flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+              <path d="M13 6.5a3.5 3.5 0 1 0 3.2 4.9 2.7 2.7 0 1 1-3.2-4.9z" fill="currentColor" stroke="none"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-serif text-2xl sm:text-[26px] leading-none tracking-tight">Nocturne</h1>
+            <p class="text-[11px] app-muted leading-none mt-1 truncate">Book, Manga &amp; Manhwa</p>
+          </div>
+        </div>
+
+        <!-- Center/Right Actions -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Layout Mode Switcher (Auto / iPhone / Desktop) -->
+          <div class="hidden sm:flex items-center rounded-xl app-surface-2 border p-0.5 text-[11px] font-medium" id="header-layout-switcher" title="Switch Layout Mode">
+            <button data-layout="auto" class="px-2.5 py-1 rounded-lg transition">Auto</button>
+            <button data-layout="iphone" class="px-2.5 py-1 rounded-lg transition">iPhone</button>
+            <button data-layout="desktop" class="px-2.5 py-1 rounded-lg transition">Desktop</button>
+          </div>
+
+          <!-- Quick Jump Cmd+K -->
+          <button id="btn-open-quickjump" class="hidden md:flex h-9 px-2.5 rounded-xl app-surface-2 border items-center gap-1.5 text-xs app-muted hover:opacity-90 active:scale-95 transition" title="Quick Jump (Ctrl/Cmd + K)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 font-mono">⌘K</span>
+          </button>
+
+          <!-- Search toggle -->
+          <button id="btn-toggle-search" class="w-9 h-9 rounded-xl app-surface-2 border flex items-center justify-center hover:opacity-90 active:scale-95 transition" aria-label="Search Library" title="Search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
+
+          <!-- Theme Settings -->
+          <button id="btn-lib-settings" class="w-9 h-9 rounded-xl app-surface-2 border flex items-center justify-center hover:opacity-90 active:scale-95 transition" aria-label="Appearance & Settings" title="Appearance & Settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+
+          <!-- Import PDF CTA -->
+          <button id="btn-import-pdf" class="h-9 px-3 sm:px-3.5 rounded-xl app-accent-bg font-semibold text-xs flex items-center gap-1.5 shadow-lg active:scale-95 transition">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span class="hidden sm:inline">Import PDF</span>
+            <span class="sm:hidden">Import</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Expandable Search Bar -->
+      <div id="search-bar-wrap" class="max-w-[1440px] mx-auto overflow-hidden transition-all duration-200 max-h-0">
+        <div class="pt-3 relative">
+          <input id="library-search" type="search" placeholder="Search titles, subcategories, or reading memory notes..." class="w-full h-10 pl-10 pr-9 rounded-xl app-surface-2 border text-sm outline-none focus:border-[var(--accent)] transition" />
+          <svg class="absolute left-3.5 top-[22px] app-muted pointer-events-none" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <button id="btn-clear-search" class="hidden absolute right-2.5 top-[18px] w-7 h-7 rounded-lg flex items-center justify-center app-muted hover:opacity-100" aria-label="Clear search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- IndexedDB / Lockdown Mode Diagnostic Banner -->
+    <div id="storage-diagnostic-banner" class="hidden px-4 sm:px-6 pt-3">
+      <div class="max-w-[1440px] mx-auto p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs flex items-center justify-between gap-3">
+        <span id="storage-diagnostic-text">Offline storage (IndexedDB) is restricted or in Private/Lockdown mode. Files will remain available for this session only.</span>
+        <button onclick="document.getElementById('storage-diagnostic-banner').classList.add('hidden')" class="shrink-0 px-2 py-1 rounded-lg bg-amber-500/20 font-semibold">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- Body Shell: Sidebar (Desktop) + Main Content -->
+    <div class="flex-1 flex max-w-[1440px] w-full mx-auto">
+
+      <!-- Desktop Sidebar -->
+      <aside id="desktop-sidebar" class="w-56 shrink-0 flex-col border-r app-border p-4 gap-1 sticky top-[69px] h-[calc(100vh-69px)] overflow-y-auto thin-scroll">
+        <p class="text-[10px] font-semibold uppercase tracking-wider app-muted px-3 mb-1">Browse</p>
+        <button data-nav-view="library" class="sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center gap-2.5 text-xs font-semibold transition">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          Library
+        </button>
+        <button data-nav-view="playlists" class="sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center gap-2.5 text-xs font-semibold transition">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15V6M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM12 12H3M16 6H3M12 18H3"/></svg>
+          Playlists
+        </button>
+        <button data-nav-view="discover" class="sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center gap-2.5 text-xs font-semibold transition">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          Discover
+        </button>
+        <button data-nav-view="notes" class="sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center gap-2.5 text-xs font-semibold transition">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          Memory Notes
+        </button>
+
+        <div class="my-3 border-t app-border"></div>
+        <p class="text-[10px] font-semibold uppercase tracking-wider app-muted px-3 mb-1">Quick Actions</p>
+        <button id="sidebar-btn-new-playlist" class="w-full h-9 px-3 rounded-xl flex items-center gap-2.5 text-xs app-muted hover:opacity-100 hover:bg-white/5 transition">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          New Playlist
+        </button>
+        <button id="sidebar-btn-settings" class="w-full h-9 px-3 rounded-xl flex items-center gap-2.5 text-xs app-muted hover:opacity-100 hover:bg-white/5 transition">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2"/></svg>
+          Theme &amp; Layout
+        </button>
+      </aside>
+
+      <!-- Main Content Container -->
+      <main id="main-shell-content" class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 pt-5 flex flex-col gap-6 relative">
+        <!-- Drag & Drop Overlay -->
+        <div id="drop-overlay" class="hidden fixed inset-0 z-50 app-glass flex flex-col items-center justify-center p-6 pointer-events-none">
+          <div class="w-full max-w-sm rounded-3xl border-2 border-dashed border-[var(--accent)] p-10 text-center app-surface">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl app-accent-soft flex items-center justify-center">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            </div>
+            <p class="font-serif text-2xl">Drop PDFs to Import</p>
+            <p class="text-xs app-muted mt-1.5">Saved locally in IndexedDB v2</p>
+          </div>
+        </div>
+
+        <!-- VIEW: LIBRARY -->
+        <div id="view-panel-library" class="flex flex-col gap-5">
+          <!-- Featured Continue Reading Hero Card -->
+          <section id="continue-hero-section" class="hidden anim-fade-up"></section>
+
+          <!-- Horizontal Continue Reading Carousel -->
+          <section id="continue-carousel-section" class="hidden flex-col gap-2.5 anim-fade-up">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold uppercase tracking-wider app-muted">Continue Reading</h3>
+              <span id="continue-carousel-count" class="text-[11px] app-muted tabular-nums"></span>
+            </div>
+            <div id="continue-carousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1"></div>
+          </section>
+
+          <!-- Filters, Subcategories, Sort & View Toggle -->
+          <section class="flex flex-col gap-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div id="filter-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1"></div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <select id="sort-select" class="h-9 pl-3 pr-7 rounded-xl app-surface-2 border text-xs font-medium outline-none cursor-pointer focus:border-[var(--accent)]" aria-label="Sort Library">
+                  <option value="recent">Recently Read</option>
+                  <option value="progress">Highest % Read</option>
+                  <option value="added">Date Added</option>
+                  <option value="title">Title A–Z</option>
+                </select>
+                <div class="flex items-center rounded-xl app-surface-2 border p-0.5">
+                  <button id="btn-view-grid" class="w-8 h-8 rounded-lg flex items-center justify-center transition" aria-label="Grid View" title="Cover Grid">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                  </button>
+                  <button id="btn-view-list" class="w-8 h-8 rounded-lg flex items-center justify-center transition" aria-label="List View" title="Compact List">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subcategories Row -->
+            <div id="subcategory-row" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1"></div>
+          </section>
+
+          <!-- Books Grid / List -->
+          <section id="library-container" class="flex-1"></section>
+        </div>
+
+        <!-- VIEW: PLAYLISTS (Spotify-Style) -->
+        <div id="view-panel-playlists" class="hidden flex-col gap-5 anim-fade-up">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif text-3xl leading-none">Playlists</h2>
+              <p class="text-xs app-muted mt-1">Organize series, moods &amp; reading queues without duplicating files.</p>
+            </div>
+            <button id="btn-create-playlist" class="h-9 px-3.5 rounded-xl app-accent-bg font-semibold text-xs flex items-center gap-1.5 active:scale-95 transition">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+              New Playlist
+            </button>
+          </div>
+          <div id="playlists-content" class="space-y-6"></div>
+        </div>
+
+        <!-- VIEW: DISCOVER (Public-Domain Library) -->
+        <div id="view-panel-discover" class="hidden flex-col gap-5 anim-fade-up">
+          <div>
+            <h2 class="font-serif text-3xl leading-none">Discover</h2>
+            <p class="text-xs app-muted mt-1">Search public-domain classics and import PDFs directly into your offline library.</p>
+          </div>
+          <!-- Source Tabs -->
+          <div class="flex items-center gap-1.5 p-1 rounded-2xl app-surface-2 border text-xs w-fit" id="discover-source-tabs">
+            <button data-source="openlibrary" class="px-3.5 py-1.5 rounded-xl font-semibold transition">Open Library</button>
+            <button data-source="gutenberg" class="px-3.5 py-1.5 rounded-xl font-semibold transition">Project Gutenberg</button>
+            <button data-source="standard" class="px-3.5 py-1.5 rounded-xl font-semibold transition">Standard Ebooks</button>
+          </div>
+          <div id="discover-body" class="space-y-4"></div>
+        </div>
+
+        <!-- VIEW: MEMORY NOTES -->
+        <div id="view-panel-notes" class="hidden flex-col gap-5 anim-fade-up">
+          <div>
+            <h2 class="font-serif text-3xl leading-none">Memory Notes</h2>
+            <p class="text-xs app-muted mt-1">Every auto-saved session checkpoint and pinned note across your entire library.</p>
+          </div>
+          <div id="global-notes-container" class="space-y-3"></div>
+        </div>
+
+        <!-- Footer: Storage Meter & Quick Utilities -->
+        <footer class="mt-4 pt-5 border-t app-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+          <div class="flex flex-col gap-1.5 min-w-[230px]">
+            <div class="flex items-center justify-between gap-3">
+              <span class="app-muted flex items-center gap-1.5">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+                Offline Library Memory
+                <span id="persist-badge" class="px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-semibold">Checking…</span>
+              </span>
+              <span id="storage-label" class="font-medium tabular-nums">Calculating...</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full app-surface-2 overflow-hidden">
+              <div id="storage-bar" class="h-full rounded-full transition-all duration-500" style="width: 4%; background: var(--accent);"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-export-backup" class="px-3 py-2 rounded-xl app-surface-2 border font-medium hover:opacity-90 active:scale-95 transition flex items-center gap-1.5">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              Backup v2
+            </button>
+            <button id="btn-import-backup" class="px-3 py-2 rounded-xl app-surface-2 border font-medium hover:opacity-90 active:scale-95 transition flex items-center gap-1.5">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+              Restore
+            </button>
+            <button id="btn-open-guide" class="px-3 py-2 rounded-xl app-surface-2 border font-medium hover:opacity-90 active:scale-95 transition flex items-center gap-1.5 app-accent">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+              Install on iPhone
+            </button>
+          </div>
+        </footer>
+      </main>
+    </div>
+
+    <!-- iPhone Mode Thumb-Zone Bottom Navigation Bar -->
+    <nav id="iphone-bottom-nav" class="fixed bottom-0 inset-x-0 z-30 app-glass border-t safe-pb pt-1.5 px-2 items-center justify-around">
+      <button data-nav-view="library" class="bottom-nav-btn flex-1 py-1.5 flex flex-col items-center gap-0.5 text-[10px] font-semibold transition">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        Library
+      </button>
+      <button data-nav-view="playlists" class="bottom-nav-btn flex-1 py-1.5 flex flex-col items-center gap-0.5 text-[10px] font-semibold transition">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15V6M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM12 12H3M16 6H3M12 18H3"/></svg>
+        Playlists
+      </button>
+      <button data-nav-view="discover" class="bottom-nav-btn flex-1 py-1.5 flex flex-col items-center gap-0.5 text-[10px] font-semibold transition">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        Discover
+      </button>
+      <button data-nav-view="notes" class="bottom-nav-btn flex-1 py-1.5 flex flex-col items-center gap-0.5 text-[10px] font-semibold transition">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        Notes
+      </button>
+    </nav>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- 2. IMMERSIVE FULLSCREEN READER VIEW                                 -->
+  <!-- =================================================================== -->
+  <div id="reader-view" class="hidden fixed inset-0 z-40 app-bg flex flex-col overflow-hidden">
+    <div id="focus-guide" class="hidden fixed inset-0 z-20"></div>
+
+    <!-- Floating Top HUD -->
+    <header id="reader-top-hud" class="hud-transition fixed top-0 inset-x-0 z-30 app-glass border-b safe-top-hud pb-2.5 px-3 sm:px-5">
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <button id="btn-reader-back" class="w-9 h-9 rounded-xl app-surface-2 border flex items-center justify-center shrink-0 active:scale-95 transition" aria-label="Back to Library" title="Save & Back (Esc)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <div class="min-w-0 flex-1">
+            <h2 id="reader-title" class="text-sm font-semibold truncate leading-tight">Document Title</h2>
+            <div class="flex items-center gap-2 text-[11px] app-muted tabular-nums leading-tight mt-0.5">
+              <span id="reader-mode-badge" class="font-medium app-accent">Vertical Strip</span>
+              <span>·</span>
+              <span id="reader-hud-percent">0.0%</span>
+              <span class="hidden sm:inline">·</span>
+              <span id="reader-session-time" class="hidden sm:inline">0m</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Spread Toggle (Paged modes) -->
+          <button id="btn-toggle-spread" class="hidden sm:flex w-9 h-9 rounded-xl app-surface-2 border items-center justify-center active:scale-95 transition" aria-label="Dual Page Spread" title="Toggle Dual-Page Spread (S)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2V6Z"/><path d="M22 6a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2V6Z"/></svg>
+          </button>
+          <!-- Fullscreen Toggle -->
+          <button id="btn-toggle-fullscreen" class="hidden sm:flex w-9 h-9 rounded-xl app-surface-2 border items-center justify-center active:scale-95 transition" aria-label="Fullscreen" title="Fullscreen (F)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </button>
+          <!-- Auto-Scroll -->
+          <button id="btn-toggle-autoscroll" class="w-9 h-9 rounded-xl app-surface-2 border flex items-center justify-center active:scale-95 transition" aria-label="Auto Scroll" title="Hands-Free Auto-Scroll">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v14m0 0 4-4m-4 4-4-4"/><path d="M5 21h14"/></svg>
+          </button>
+          <!-- Bookmark -->
+          <button id="btn-toggle-bookmark" class="w-9 h-9 rounded-xl app-surface-2 border flex items-center justify-center active:scale-95 transition" aria-label="Bookmark Page" title="Bookmark (B)">
+            <svg id="bookmark-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+          </button>
+          <!-- Notes -->
+          <button id="btn-open-notes" class="w-9 h-9 rounded-xl app-surface-2 border flex items-center justify-center active:scale-95 transition relative" aria-label="Notes & Memory" title="Progress Memory & Notes (N)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <span id="notes-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full" style="background: var(--accent);"></span>
+          </button>
+          <!-- Display Settings -->
+          <button id="btn-open-display" class="w-9 h-9 rounded-xl app-surface-2 border flex items-center justify-center active:scale-95 transition" aria-label="Display Settings" title="Theme & Reader Settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Reading Viewport -->
+    <div id="reader-viewport" class="flex-1 relative overflow-y-auto overflow-x-hidden ios-scroll no-scrollbar select-none">
+      <div id="reader-loading" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 app-bg">
+        <div class="w-9 h-9 rounded-full border-2 border-white/15 border-t-[var(--accent)] animate-spin"></div>
+        <p id="reader-loading-text" class="text-xs app-muted font-medium">Opening PDF...</p>
+      </div>
+
+      <!-- Mode A: Virtualized Vertical Strip (Manhwa) -->
+      <div id="strip-container" class="hidden mx-auto flex flex-col items-center" style="min-height: 100vh;"></div>
+
+      <!-- Mode B: Virtualized Horizontal Scroll Strip -->
+      <div id="hstrip-container" class="hidden h-full flex flex-row items-center" style="width: max-content;"></div>
+
+      <!-- Mode C: Single / Dual Spread Paged Book & Manga -->
+      <div id="paged-container" class="hidden w-full min-h-full flex items-center justify-center py-4 px-2 sm:px-6 relative">
+        <div id="paged-canvas-slot" class="flex items-center justify-center gap-2 mx-auto transition-transform duration-150"></div>
+      </div>
+    </div>
+
+    <!-- Resume Toast Pill -->
+    <div id="resume-banner" class="hidden fixed left-1/2 -translate-x-1/2 z-30 app-glass border rounded-full pl-3.5 pr-2 py-1.5 shadow-2xl flex items-center gap-2.5 text-xs whitespace-nowrap" style="bottom: calc(max(18px, var(--safe-bottom)) + 16px);">
+      <span class="w-2 h-2 rounded-full shrink-0" style="background: var(--accent);"></span>
+      <span id="resume-banner-text" class="font-medium tabular-nums">Resumed at 42.3%</span>
+      <button id="btn-resume-top" class="px-2.5 py-1 rounded-full app-surface-2 border text-[11px] font-semibold hover:opacity-90 active:scale-95 transition">Start Over</button>
+    </div>
+
+    <!-- Floating Mini Auto-Scroll Pill -->
+    <div id="autoscroll-pill" class="hidden fixed left-1/2 -translate-x-1/2 z-30 app-glass border rounded-full px-2 py-1.5 shadow-2xl flex items-center gap-1.5 text-xs" style="top: calc(max(12px, var(--safe-top)) + 56px);">
+      <button id="btn-as-play" class="w-8 h-8 rounded-full app-accent-bg flex items-center justify-center active:scale-95 transition" aria-label="Play or Pause Auto-Scroll">
+        <svg id="as-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+      </button>
+      <button id="btn-as-slower" class="w-7 h-7 rounded-full app-surface-2 border flex items-center justify-center font-bold text-sm active:scale-95 transition" aria-label="Slower">−</button>
+      <span id="as-speed-label" class="w-10 text-center font-semibold tabular-nums">1.0×</span>
+      <button id="btn-as-faster" class="w-7 h-7 rounded-full app-surface-2 border flex items-center justify-center font-bold text-sm active:scale-95 transition" aria-label="Faster">+</button>
+      <button id="btn-as-close" class="w-7 h-7 rounded-full flex items-center justify-center app-muted hover:opacity-100" aria-label="Close Auto-Scroll">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Floating Bottom HUD -->
+    <footer id="reader-bottom-hud" class="hud-transition fixed bottom-0 inset-x-0 z-30 app-glass border-t safe-bottom-hud pt-2.5 px-4 sm:px-6">
+      <div class="max-w-3xl mx-auto flex flex-col gap-2.5">
+        <div class="flex items-center gap-3">
+          <button id="btn-prev-page" class="w-8 h-8 rounded-lg app-surface-2 border flex items-center justify-center shrink-0 active:scale-95 transition" aria-label="Previous Page">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <div class="flex-1 flex flex-col gap-1">
+            <div class="flex items-center justify-between text-[11px] font-medium tabular-nums">
+              <span id="scrubber-page-label">Page 1 of 1</span>
+              <span id="scrubber-pct-label" class="app-accent font-semibold">0.0%</span>
+            </div>
+            <div class="scrubber-wrap h-5">
+              <div id="scrubber-fill" class="scrubber-fill" style="width: 0%;"></div>
+              <input id="page-scrubber" type="range" min="1" max="100" step="1" value="1" class="nocturne-slider w-full relative z-10" aria-label="Reading Progress Scrubber" />
+            </div>
+          </div>
+          <button id="btn-next-page" class="w-8 h-8 rounded-lg app-surface-2 border flex items-center justify-center shrink-0 active:scale-95 transition" aria-label="Next Page">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <button id="btn-open-pages" class="px-3 py-1.5 rounded-xl app-surface-2 border font-medium flex items-center gap-1.5 active:scale-95 transition">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            <span>Pages</span>
+          </button>
+          <button id="btn-pin-progress" class="px-3 py-1.5 rounded-xl app-accent-soft border border-transparent font-semibold flex items-center gap-1.5 active:scale-95 transition">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Save Memory Note</span>
+          </button>
+          <button id="btn-quick-filter" class="px-3 py-1.5 rounded-xl app-surface-2 border font-medium flex items-center gap-1.5 active:scale-95 transition">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>
+            <span id="quick-filter-label">Original</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Always-Visible Ultra-Thin Progress Edge Bar -->
+    <div id="edge-progress-wrap" class="fixed bottom-0 inset-x-0 z-30 pointer-events-none" style="padding-bottom: env(safe-area-inset-bottom, 0px);">
+      <div class="w-full h-[3px] bg-white/10 overflow-hidden">
+        <div id="edge-progress-fill" class="h-full transition-all duration-150" style="width: 0%; background: var(--accent); box-shadow: 0 0 10px var(--accent);"></div>
+      </div>
+      <div id="edge-mini-pill" class="hidden absolute right-3 bottom-2 px-2 py-0.5 rounded-full text-[10px] font-semibold tabular-nums app-glass border" style="color: var(--muted);">0.0% · 1/1</div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- 3. DRAWERS & MODALS                                                 -->
+  <!-- =================================================================== -->
+
+  <!-- A. Appearance, Theme Studio & Reader Mode Drawer -->
+  <div id="drawer-display" class="hidden fixed inset-0 z-50 flex justify-end">
+    <div class="drawer-backdrop absolute inset-0 bg-black/60 backdrop-blur-[2px]" data-close="drawer-display"></div>
+    <div class="drawer-panel relative w-full max-w-sm h-full app-surface border-l flex flex-col shadow-2xl">
+      <div class="safe-pt pb-3 px-5 border-b app-border flex items-center justify-between">
+        <h3 class="font-serif text-2xl">Appearance &amp; Mode</h3>
+        <button data-close="drawer-display" class="w-8 h-8 rounded-lg app-surface-2 border flex items-center justify-center" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto thin-scroll p-5 space-y-6 safe-pb text-xs">
+        <!-- Layout Mode -->
+        <div>
+          <p class="font-semibold uppercase tracking-wider text-[10px] app-muted mb-2.5">Interface Layout Mode</p>
+          <div class="grid grid-cols-3 gap-2" id="drawer-layout-picker">
+            <button data-layout="auto" class="py-2 rounded-xl app-surface-2 border font-semibold transition">Auto</button>
+            <button data-layout="iphone" class="py-2 rounded-xl app-surface-2 border font-semibold transition">iPhone</button>
+            <button data-layout="desktop" class="py-2 rounded-xl app-surface-2 border font-semibold transition">Desktop</button>
+          </div>
+        </div>
+
+        <!-- Theme Presets -->
+        <div>
+          <p class="font-semibold uppercase tracking-wider text-[10px] app-muted mb-2.5">Theme Presets</p>
+          <div class="grid grid-cols-3 gap-2" id="theme-picker">
+            <button data-theme="oled" class="p-2.5 rounded-xl border text-center font-medium transition" style="background:#000000;color:#fff;">OLED<br/><span class="text-[9px] opacity-60">True Black</span></button>
+            <button data-theme="midnight" class="p-2.5 rounded-xl border text-center font-medium transition" style="background:#0d1017;color:#eef2fa;">Midnight<br/><span class="text-[9px] opacity-60">Slate</span></button>
+            <button data-theme="graphite" class="p-2.5 rounded-xl border text-center font-medium transition" style="background:#121214;color:#f2f2f4;">Graphite<br/><span class="text-[9px] opacity-60">Neutral</span></button>
+            <button data-theme="dusk" class="p-2.5 rounded-xl border text-center font-medium transition" style="background:#160c11;color:#f8edf1;">Dusk<br/><span class="text-[9px] opacity-60">Burgundy</span></button>
+            <button data-theme="sepia" class="p-2.5 rounded-xl border text-center font-medium transition" style="background:#efe5cf;color:#2a2117;">Sepia<br/><span class="text-[9px] opacity-60">Warm</span></button>
+            <button data-theme="paper" class="p-2.5 rounded-xl border text-center font-medium transition" style="background:#f6f6f7;color:#141416;">Paper<br/><span class="text-[9px] opacity-60">Light</span></button>
+          </div>
+        </div>
+
+        <!-- Custom Theme Studio -->
+        <div class="p-3.5 rounded-2xl app-surface-2 border space-y-3">
+          <div class="flex items-center justify-between">
+            <p class="font-semibold uppercase tracking-wider text-[10px] app-accent">Custom Theme Studio</p>
+            <button id="btn-reset-custom-theme" class="text-[10px] app-muted underline hover:opacity-100">Reset</button>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <label class="flex flex-col items-center gap-1 cursor-pointer">
+              <input id="ct-bg" type="color" value="#000000" class="w-9 h-8 rounded-lg bg-transparent border border-white/15 cursor-pointer" />
+              <span class="text-[10px] app-muted">Bg</span>
+            </label>
+            <label class="flex flex-col items-center gap-1 cursor-pointer">
+              <input id="ct-surface" type="color" value="#0d0d10" class="w-9 h-8 rounded-lg bg-transparent border border-white/15 cursor-pointer" />
+              <span class="text-[10px] app-muted">Surface</span>
+            </label>
+            <label class="flex flex-col items-center gap-1 cursor-pointer">
+              <input id="ct-text" type="color" value="#f5f5f7" class="w-9 h-8 rounded-lg bg-transparent border border-white/15 cursor-pointer" />
+              <span class="text-[10px] app-muted">Text</span>
+            </label>
+            <label class="flex flex-col items-center gap-1 cursor-pointer">
+              <input id="ct-accent" type="color" value="#e5b869" class="w-9 h-8 rounded-lg bg-transparent border border-white/15 cursor-pointer" />
+              <span class="text-[10px] app-muted">Accent</span>
+            </label>
+          </div>
+          <p id="ct-contrast-warn" class="hidden text-[10px] text-amber-400">Warning: Low text/background contrast may affect readability.</p>
+          <button id="btn-apply-custom-theme" class="w-full h-8 rounded-xl app-accent-bg font-semibold text-xs active:scale-95 transition">Apply Custom Theme</button>
+        </div>
+
+        <!-- Reader-only controls -->
+        <div id="reader-only-settings" class="space-y-5">
+          <div>
+            <p class="font-semibold uppercase tracking-wider text-[10px] app-muted mb-2.5">Reading Flow &amp; Direction <span class="opacity-60">(per book)</span></p>
+            <div class="grid grid-cols-2 gap-2" id="mode-picker">
+              <button data-mode="manhwa" class="py-2.5 px-2 rounded-xl app-surface-2 border font-semibold transition">Vertical Strip<br/><span class="text-[9px] font-normal app-muted">Manhwa / Webtoon</span></button>
+              <button data-mode="horizontal" class="py-2.5 px-2 rounded-xl app-surface-2 border font-semibold transition">Horizontal Strip<br/><span class="text-[9px] font-normal app-muted">Continuous L→R</span></button>
+              <button data-mode="book" class="py-2.5 px-2 rounded-xl app-surface-2 border font-semibold transition">Paged L→R<br/><span class="text-[9px] font-normal app-muted">Books / Comics</span></button>
+              <button data-mode="manga" class="py-2.5 px-2 rounded-xl app-surface-2 border font-semibold transition">Paged R→L<br/><span class="text-[9px] font-normal app-muted">Manga</span></button>
+            </div>
+          </div>
+
+          <div id="spread-control-block" class="flex items-center justify-between gap-2 p-3 rounded-xl app-surface-2 border">
+            <div>
+              <p class="font-semibold">Dual-Page Spread</p>
+              <p class="text-[10px] app-muted">Side-by-side pages on wide screens</p>
+            </div>
+            <input id="toggle-spread" type="checkbox" class="w-5 h-5 accent-[var(--accent)] rounded" />
+          </div>
+
+          <div>
+            <p class="font-semibold uppercase tracking-wider text-[10px] app-muted mb-2.5">Page Color Filter <span class="opacity-60">(per book)</span></p>
+            <div class="grid grid-cols-3 gap-2" id="filter-picker">
+              <button data-filter="original" class="py-2.5 px-2 rounded-xl app-surface-2 border font-semibold transition">Original</button>
+              <button data-filter="dark" class="py-2.5 px-2 rounded-xl app-surface-2 border font-semibold transition">Smart Dark</button>
+              <button data-filter="warm" class="py-2.5 px-2 rounded-xl app-surface-2 border font-semibold transition">Warm</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1.5">
+              <span class="font-semibold uppercase tracking-wider text-[10px] app-muted">Width &amp; Margin Crop Zoom</span>
+              <span id="disp-zoom-val" class="font-semibold tabular-nums app-accent">100%</span>
+            </div>
+            <input id="disp-zoom-slider" type="range" min="50" max="180" step="5" value="100" class="nocturne-slider w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1.5">
+              <span class="font-semibold uppercase tracking-wider text-[10px] app-muted">Page Brightness (Night Dimmer)</span>
+              <span id="disp-bright-val" class="font-semibold tabular-nums app-accent">100%</span>
+            </div>
+            <input id="disp-bright-slider" type="range" min="35" max="115" step="5" value="100" class="nocturne-slider w-full" />
+          </div>
+
+          <div id="gap-control-block">
+            <p class="font-semibold uppercase tracking-wider text-[10px] app-muted mb-2.5">Strip Page Spacing</p>
+            <div class="grid grid-cols-3 gap-2" id="gap-picker">
+              <button data-gap="0" class="py-2 rounded-xl app-surface-2 border font-semibold transition">Seamless</button>
+              <button data-gap="6" class="py-2 rounded-xl app-surface-2 border font-semibold transition">Tight (6px)</button>
+              <button data-gap="20" class="py-2 rounded-xl app-surface-2 border font-semibold transition">Airy (20px)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Global Toggles -->
+        <div class="space-y-2.5 pt-1">
+          <label class="flex items-center justify-between p-3 rounded-xl app-surface-2 border cursor-pointer">
+            <div>
+              <p class="font-semibold">Reduced Transparency</p>
+              <p class="text-[10px] app-muted">Solid OLED bars without blur</p>
+            </div>
+            <input id="toggle-reduced-transparency" type="checkbox" class="w-5 h-5 accent-[var(--accent)] rounded" />
+          </label>
+          <label class="flex items-center justify-between p-3 rounded-xl app-surface-2 border cursor-pointer">
+            <div>
+              <p class="font-semibold">Match System Light/Dark</p>
+              <p class="text-[10px] app-muted">OFF by default to keep OLED black</p>
+            </div>
+            <input id="toggle-match-system" type="checkbox" class="w-5 h-5 accent-[var(--accent)] rounded" />
+          </label>
+          <label class="flex items-center justify-between p-3 rounded-xl app-surface-2 border cursor-pointer">
+            <div>
+              <p class="font-semibold">Show Corner % Badge</p>
+              <p class="text-[10px] app-muted">Subtle page &amp; % when HUD hides</p>
+            </div>
+            <input id="toggle-mini-pill" type="checkbox" class="w-5 h-5 accent-[var(--accent)] rounded" />
+          </label>
+          <label class="flex items-center justify-between p-3 rounded-xl app-surface-2 border cursor-pointer">
+            <div>
+              <p class="font-semibold">Reading Focus Guide</p>
+              <p class="text-[10px] app-muted">Dim top &amp; bottom edges</p>
+            </div>
+            <input id="toggle-focus-guide" type="checkbox" class="w-5 h-5 accent-[var(--accent)] rounded" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- B. Notes, Bookmarks & Progress Memory Drawer -->
+  <div id="drawer-notes" class="hidden fixed inset-0 z-50 flex justify-end">
+    <div class="drawer-backdrop absolute inset-0 bg-black/60 backdrop-blur-[2px]" data-close="drawer-notes"></div>
+    <div class="drawer-panel relative w-full max-w-md h-full app-surface border-l flex flex-col shadow-2xl">
+      <div class="safe-pt pb-3 px-5 border-b app-border flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-serif text-2xl leading-none">Reading Memory</h3>
+          <p id="notes-drawer-sub" class="text-[11px] app-muted mt-1">Auto-saved progress &amp; notes</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-copy-md-notes" class="h-8 px-2.5 rounded-lg app-surface-2 border text-[11px] font-medium flex items-center gap-1 active:scale-95 transition">Copy</button>
+          <button data-close="drawer-notes" class="w-8 h-8 rounded-lg app-surface-2 border flex items-center justify-center" aria-label="Close">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto thin-scroll p-5 space-y-5 safe-pb">
+        <div class="p-4 rounded-2xl app-surface-2 border space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold uppercase tracking-wider text-[10px] app-accent">Live Memory Bookmark</span>
+            <span id="mem-card-pct" class="font-bold tabular-nums app-accent">0.0%</span>
+          </div>
+          <p id="mem-card-summary" class="text-xs leading-relaxed">Not started yet.</p>
+          <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+            <div id="mem-card-bar" class="h-full rounded-full" style="width:0%; background: var(--accent);"></div>
+          </div>
+          <div class="pt-1">
+            <label for="quick-memory-input" class="block text-[10px] uppercase tracking-wider font-semibold app-muted mb-1.5">Your "Where I Left Off" Note</label>
+            <textarea id="quick-memory-input" rows="2" placeholder="e.g. Right after the shadow monarch awakens..." class="w-full rounded-xl app-bg border p-2.5 text-xs outline-none resize-none focus:border-[var(--accent)] transition"></textarea>
+            <div class="flex justify-end mt-2">
+              <button id="btn-save-quick-memo" class="h-8 px-3.5 rounded-lg app-accent-bg font-semibold text-xs active:scale-95 transition">Save Memo &amp; Pin</button>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 p-1 rounded-xl app-surface-2 border text-xs">
+          <button id="ntab-notes" class="flex-1 py-1.5 rounded-lg font-semibold transition">Memory Log</button>
+          <button id="ntab-bookmarks" class="flex-1 py-1.5 rounded-lg font-semibold transition">Bookmarks</button>
+        </div>
+        <div id="notes-list-container" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- C. Pages Grid & PDF Outline Drawer -->
+  <div id="drawer-pages" class="hidden fixed inset-0 z-50 flex justify-start">
+    <div class="drawer-backdrop absolute inset-0 bg-black/60 backdrop-blur-[2px]" data-close="drawer-pages"></div>
+    <div class="drawer-panel relative w-full max-w-sm h-full app-surface border-r flex flex-col shadow-2xl">
+      <div class="safe-pt pb-3 px-5 border-b app-border flex items-center justify-between">
+        <h3 class="font-serif text-2xl">Pages &amp; Chapters</h3>
+        <button data-close="drawer-pages" class="w-8 h-8 rounded-lg app-surface-2 border flex items-center justify-center" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-3 border-b app-border flex items-center gap-1 text-xs">
+        <button id="ptab-thumbs" class="flex-1 py-1.5 rounded-lg font-semibold transition">Thumbnails</button>
+        <button id="ptab-outline" class="flex-1 py-1.5 rounded-lg font-semibold transition">Contents</button>
+      </div>
+      <div id="pages-drawer-body" class="flex-1 overflow-y-auto thin-scroll p-3 safe-pb"></div>
+    </div>
+  </div>
+
+  <!-- D. Book Info / Subcategory / Playlist / Delete Modal -->
+  <div id="modal-book-info" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" data-close="modal-book-info"></div>
+    <div class="relative w-full max-w-md rounded-t-3xl sm:rounded-3xl app-surface border p-5 sm:p-6 shadow-2xl safe-pb max-h-[90vh] overflow-y-auto thin-scroll anim-fade-up">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="min-w-0">
+          <p class="text-[10px] uppercase tracking-wider font-semibold app-accent">Library Item</p>
+          <h3 id="info-modal-title" class="font-serif text-2xl leading-tight truncate">Book Title</h3>
+        </div>
+        <button data-close="modal-book-info" class="w-8 h-8 rounded-lg app-surface-2 border flex items-center justify-center shrink-0">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div>
+          <label for="info-title-input" class="block text-[10px] uppercase tracking-wider font-semibold app-muted mb-1">Display Title</label>
+          <input id="info-title-input" type="text" class="w-full h-10 px-3 rounded-xl app-surface-2 border text-sm outline-none focus:border-[var(--accent)]" />
+        </div>
+
+        <div>
+          <label class="block text-[10px] uppercase tracking-wider font-semibold app-muted mb-1.5">Collection Type</label>
+          <div class="grid grid-cols-3 gap-2" id="info-type-picker">
+            <button data-type="manhwa" class="py-2 rounded-xl app-surface-2 border font-semibold">Manhwa</button>
+            <button data-type="book" class="py-2 rounded-xl app-surface-2 border font-semibold">Book</button>
+            <button data-type="manga" class="py-2 rounded-xl app-surface-2 border font-semibold">Manga</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="info-subcat-select" class="block text-[10px] uppercase tracking-wider font-semibold app-muted mb-1">Subcategory</label>
+          <select id="info-subcat-select" class="w-full h-10 px-3 rounded-xl app-surface-2 border text-xs outline-none focus:border-[var(--accent)]">
+            <option value="">None</option>
+          </select>
+        </div>
+
+        <div class="p-3.5 rounded-2xl app-surface-2 border space-y-2">
+          <div class="flex justify-between tabular-nums"><span class="app-muted">Reading Progress</span><span id="info-progress-text" class="font-semibold app-accent">0.0%</span></div>
+          <div class="flex justify-between tabular-nums"><span class="app-muted">Time Spent Reading</span><span id="info-time-text" class="font-medium">0m</span></div>
+          <div class="flex justify-between tabular-nums"><span class="app-muted">File Size</span><span id="info-size-text" class="font-medium">—</span></div>
+        </div>
+
+        <div>
+          <label for="info-note-input" class="block text-[10px] uppercase tracking-wider font-semibold app-muted mb-1">Pinned Progress Memory Note</label>
+          <textarea id="info-note-input" rows="2" placeholder="Write a quick reminder..." class="w-full p-2.5 rounded-xl app-surface-2 border outline-none resize-none focus:border-[var(--accent)]"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-info-toggle-done" class="flex-1 h-10 rounded-xl app-surface-2 border font-semibold active:scale-95 transition">Mark Finished</button>
+          <button id="btn-info-reset-progress" class="flex-1 h-10 rounded-xl app-surface-2 border font-semibold active:scale-95 transition">Reset to 0%</button>
+        </div>
+
+        <button id="btn-info-save" class="w-full h-11 rounded-xl app-accent-bg font-semibold text-sm active:scale-95 transition">Save Changes</button>
+
+        <div class="pt-2 border-t app-border">
+          <button id="btn-info-delete" class="w-full h-10 rounded-xl bg-red-500/12 border border-red-500/25 text-red-400 font-semibold active:scale-95 transition">Delete PDF from Library</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E. Playlist Create / Edit Modal -->
+  <div id="modal-playlist" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" data-close="modal-playlist"></div>
+    <div class="relative w-full max-w-md rounded-t-3xl sm:rounded-3xl app-surface border p-5 sm:p-6 shadow-2xl safe-pb max-h-[88vh] overflow-y-auto thin-scroll space-y-4 anim-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 id="pl-modal-heading" class="font-serif text-2xl">New Playlist</h3>
+        <button data-close="modal-playlist" class="w-8 h-8 rounded-lg app-surface-2 border flex items-center justify-center">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-[10px] uppercase tracking-wider font-semibold app-muted mb-1">Playlist Name</label>
+          <input id="pl-name-input" type="text" placeholder="e.g. Weekend Murim Binge" class="w-full h-10 px-3 rounded-xl app-surface-2 border text-sm outline-none focus:border-[var(--accent)]" />
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase tracking-wider font-semibold app-muted mb-1">Description (optional)</label>
+          <input id="pl-desc-input" type="text" placeholder="Late-night dark fantasy reads" class="w-full h-10 px-3 rounded-xl app-surface-2 border text-xs outline-none focus:border-[var(--accent)]" />
+        </div>
+        <div>
+          <p class="text-[10px] uppercase tracking-wider font-semibold app-muted mb-2">Add / Remove Books</p>
+          <div id="pl-books-checklist" class="space-y-1.5 max-h-48 overflow-y-auto thin-scroll"></div>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button id="btn-pl-save" class="flex-1 h-10 rounded-xl app-accent-bg font-semibold text-xs active:scale-95 transition">Save Playlist</button>
+          <button id="btn-pl-delete" class="hidden h-10 px-4 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 font-semibold text-xs active:scale-95 transition">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F. Quick Jump Cmd+K Modal -->
+  <div id="modal-quickjump" class="hidden fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4">
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" data-close="modal-quickjump"></div>
+    <div class="relative w-full max-w-lg rounded-2xl app-surface border shadow-2xl overflow-hidden anim-fade-up">
+      <div class="p-3 border-b app-border flex items-center gap-2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="app-muted shrink-0"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="quickjump-input" type="text" placeholder="Jump to any book, playlist, or view..." class="flex-1 bg-transparent text-sm outline-none" />
+        <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 app-muted font-mono">ESC</span>
+      </div>
+      <div id="quickjump-results" class="max-h-72 overflow-y-auto thin-scroll p-2 space-y-1 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- G. Password Modal -->
+  <div id="modal-password" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="relative w-full max-w-xs rounded-3xl app-surface border p-6 shadow-2xl space-y-4">
+      <div>
+        <h3 class="font-serif text-2xl">Password Required</h3>
+        <p id="pwd-error" class="text-xs app-muted mt-1">This PDF is protected. Enter its password to unlock.</p>
+      </div>
+      <input id="pwd-input" type="password" placeholder="Enter PDF password" class="w-full h-10 px-3 rounded-xl app-surface-2 border text-sm outline-none focus:border-[var(--accent)]" />
+      <div class="flex gap-2">
+        <button id="btn-pwd-cancel" class="flex-1 h-10 rounded-xl app-surface-2 border text-xs font-semibold">Cancel</button>
+        <button id="btn-pwd-submit" class="flex-1 h-10 rounded-xl app-accent-bg text-xs font-semibold">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- H. Install on iPhone Guide -->
+  <div id="modal-guide" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" data-close="modal-guide"></div>
+    <div class="relative w-full max-w-md rounded-t-3xl sm:rounded-3xl app-surface border p-6 shadow-2xl safe-pb max-h-[88vh] overflow-y-auto thin-scroll space-y-4 anim-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-2xl">Add Nocturne to iPhone</h3>
+        <button data-close="modal-guide" class="w-8 h-8 rounded-lg app-surface-2 border flex items-center justify-center">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <ol class="space-y-3 text-xs leading-relaxed">
+        <li class="p-3 rounded-xl app-surface-2 border">
+          <strong class="block text-sm mb-0.5">1. Host this file on HTTPS</strong>
+          Upload <code class="px-1 py-0.5 rounded bg-white/10">index.html</code> to GitHub Pages or Cloudflare Pages so Safari enables full offline storage persistence.
+        </li>
+        <li class="p-3 rounded-xl app-surface-2 border">
+          <strong class="block text-sm mb-0.5">2. Safari → Share → Add to Home Screen</strong>
+          Launches completely full-screen on your iPhone in true OLED black with safe-area padding.
+        </li>
+        <li class="p-3 rounded-xl app-surface-2 border">
+          <strong class="block text-sm mb-0.5">3. Keep Backup v2 JSON snapshots</strong>
+          Nocturne saves everything locally in <strong>IndexedDB v2</strong>. Export a Backup v2 JSON occasionally to preserve your notes, playlists, and subcategories.
+        </li>
+      </ol>
+      <button data-close="modal-guide" class="w-full h-11 rounded-xl app-accent-bg font-semibold text-sm">Got it</button>
+    </div>
+  </div>
+
+  <!-- Toast Layer -->
+  <div id="toast-layer" class="fixed left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none px-4 w-full max-w-sm" style="top: calc(max(14px, var(--safe-top)) + 4px);"></div>
+
+  <!-- =================================================================== -->
+  <!-- 4. APPLICATION ENGINE                                               -->
+  <!-- =================================================================== -->
+  <script>
+  (() => {
+    'use strict';
+
+    /* -----------------------------------------------------------------
+     * A. CONSTANTS & PREFERENCES
+     * ----------------------------------------------------------------- */
+    const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const MAX_CANVAS_AREA = 10_000_000;
+    const MAX_CANVAS_SIDE = 4096;
+    const MAX_DPR = 2.0;
+    const MAX_LIVE_CANVASES = 5;
+    const RENDER_BUFFER_PAGES = 1;
+
+    const PREFS_KEY = 'nocturne_prefs_v2';
+    const DB_NAME = 'NocturneReaderDB';
+    const DB_VERSION = 2;
+
+    const THEMES = ['oled', 'midnight', 'graphite', 'dusk', 'sepia', 'paper'];
+    const FILTER_ORDER = ['original', 'dark', 'warm'];
+    const FILTER_CSS = {
+      original: 'none',
+      dark: 'invert(0.92) hue-rotate(180deg) contrast(0.94)',
+      warm: 'sepia(0.28) saturate(0.92)'
+    };
+    const FILTER_LABELS = { original: 'Original', dark: 'Smart Dark', warm: 'Warm' };
+    const MODE_LABELS = {
+      manhwa: 'Vertical Strip',
+      horizontal: 'Horizontal Strip',
+      book: 'Paged L→R',
+      manga: 'Paged R→L'
+    };
+
+    let prefs = loadPrefs();
+    function loadPrefs() {
+      const defaults = {
+        theme: 'oled',
+        customTheme: null,
+        accent: '#e5b869',
+        accentInk: '#110f0a',
+        layout: 'auto', // auto | iphone | desktop
+        view: 'grid',
+        sort: 'recent',
+        showMiniPill: true,
+        focusGuide: false,
+        reducedTransparency: false,
+        matchSystemTheme: false,
+        opdsEmail: ''
+      };
+      try {
+        const raw = localStorage.getItem(PREFS_KEY) || localStorage.getItem('nocturne_prefs_v1');
+        return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
+      } catch {
+        return defaults;
+      }
+    }
+    function savePrefs() {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
+    }
+
+    function hexToRgba(hex, a) {
+      const clean = (hex || '#e5b869').replace('#', '');
+      const num = parseInt(clean, 16);
+      return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${a})`;
+    }
+    function luminance(hex) {
+      const c = (hex || '#000000').replace('#', '');
+      const r = parseInt(c.slice(0, 2), 16) / 255;
+      const g = parseInt(c.slice(2, 4), 16) / 255;
+      const b = parseInt(c.slice(4, 6), 16) / 255;
+      const f = (v) => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    }
+    function contrastRatio(h1, h2) {
+      const l1 = luminance(h1), l2 = luminance(h2);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    function applyGlobalTheme() {
+      THEMES.forEach(t => document.body.classList.remove(`theme-${t}`));
+      document.body.classList.remove('layout-auto', 'layout-iphone', 'layout-desktop');
+      document.body.classList.add(`layout-${prefs.layout || 'auto'}`);
+      document.body.classList.toggle('reduced-transparency', Boolean(prefs.reducedTransparency));
+
+      const root = document.documentElement.style;
+      if (prefs.matchSystemTheme && window.matchMedia) {
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.body.classList.add(prefersDark ? 'theme-oled' : 'theme-paper');
+      } else if (prefs.customTheme) {
+        const ct = prefs.customTheme;
+        root.setProperty('--bg', ct.bg);
+        root.setProperty('--surface', ct.surface);
+        root.setProperty('--surface-2', ct.surface);
+        root.setProperty('--text', ct.text);
+        root.setProperty('--accent', ct.accent);
+        root.setProperty('--accent-soft', hexToRgba(ct.accent, 0.16));
+        root.setProperty('--accent-ink', luminance(ct.accent) > 0.5 ? '#110f0a' : '#ffffff');
+      } else {
+        document.body.classList.add(`theme-${prefs.theme || 'oled'}`);
+        root.removeProperty('--bg');
+        root.removeProperty('--surface');
+        root.removeProperty('--surface-2');
+        root.removeProperty('--text');
+        root.setProperty('--accent', prefs.accent || '#e5b869');
+        root.setProperty('--accent-ink', prefs.accentInk || '#110f0a');
+        root.setProperty('--accent-soft', hexToRgba(prefs.accent || '#e5b869', 0.16));
+      }
+
+      document.querySelectorAll('#theme-picker button').forEach(btn => {
+        const active = !prefs.customTheme && btn.dataset.theme === prefs.theme;
+        btn.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+        btn.style.boxShadow = active ? `0 0 0 2px ${hexToRgba(prefs.accent || '#e5b869', 0.35)}` : 'none';
+      });
+      document.querySelectorAll('[data-layout]').forEach(btn => {
+        const active = btn.dataset.layout === (prefs.layout || 'auto');
+        btn.classList.toggle('app-accent-bg', active);
+        btn.classList.toggle('app-muted', !active);
+      });
+      $('toggle-reduced-transparency').checked = Boolean(prefs.reducedTransparency);
+      $('toggle-match-system').checked = Boolean(prefs.matchSystemTheme);
+    }
+
+    /* -----------------------------------------------------------------
+     * B. UTILITIES
+     * ----------------------------------------------------------------- */
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : lo));
+    const uid = (prefix = 'bk') => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const $ = (id) => document.getElementById(id);
+
+    function fmtPct(n) {
+      const x = clamp(Number(n) || 0, 0, 100);
+      return x >= 99.95 ? '100%' : x.toFixed(1) + '%';
+    }
+    function fmtDuration(sec) {
+      const s = Math.max(0, Math.round(sec || 0));
+      if (s < 60) return `${s}s`;
+      const m = Math.floor(s / 60);
+      if (m < 60) return `${m}m`;
+      return `${Math.floor(m / 60)}h ${m % 60}m`;
+    }
+    function fmtBytes(bytes) {
+      const b = Number(bytes) || 0;
+      if (b < 1024) return `${b} B`;
+      if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+      return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+    }
+    function fmtRelTime(ts) {
+      if (!ts) return 'Never opened';
+      const diff = Math.max(0, Date.now() - ts);
+      const min = Math.floor(diff / 60000);
+      if (min < 1) return 'Just now';
+      if (min < 60) return `${min}m ago`;
+      const hr = Math.floor(min / 60);
+      if (hr < 24) return `${hr}h ago`;
+      const d = Math.floor(hr / 24);
+      if (d === 1) return 'Yesterday';
+      if (d < 7) return `${d}d ago`;
+      return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
+    function fmtClock(ts) {
+      return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) +
+        ' · ' + new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function showToast(msg, duration = 2400) {
+      const layer = $('toast-layer');
+      const el = document.createElement('div');
+      el.className = 'app-glass border rounded-full px-4 py-2 text-xs font-medium shadow-2xl anim-fade-up text-center';
+      el.textContent = msg;
+      layer.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        el.style.transition = 'all 0.22s ease';
+        setTimeout(() => el.remove(), 250);
+      }, duration);
+    }
+
+    function copyTextSafe(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch {}
+      ta.remove();
+      showToast(ok ? 'Copied to clipboard' : 'Copy unavailable');
+    }
+
+    function releaseCanvas(canvas) {
+      if (!canvas) return;
+      try {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.width = 0;
+        canvas.height = 0;
+      } catch {}
+    }
+
+    /* -----------------------------------------------------------------
+     * C. INDEXEDDB v2 (books, files, playlists, subcategories)
+     * ----------------------------------------------------------------- */
+    const sessionFileCache = new Map();
+    const DB = {
+      db: null,
+      blocked: false,
+      async open() {
+        if (this.db) return this.db;
+        return new Promise((resolve, reject) => {
+          try {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains('books')) db.createObjectStore('books', { keyPath: 'id' });
+              if (!db.objectStoreNames.contains('files')) db.createObjectStore('files', { keyPath: 'id' });
+              if (!db.objectStoreNames.contains('playlists')) db.createObjectStore('playlists', { keyPath: 'id' });
+              if (!db.objectStoreNames.contains('subcategories')) db.createObjectStore('subcategories', { keyPath: 'id' });
+            };
+            req.onsuccess = (e) => {
+              this.db = e.target.result;
+              resolve(this.db);
+            };
+            req.onerror = () => {
+              this.blocked = true;
+              reject(req.error);
+            };
+          } catch (err) {
+            this.blocked = true;
+            reject(err);
+          }
+        });
+      },
+      async getAll(store) {
+        const db = await this.open();
+        return new Promise((resolve) => {
+          const tx = db.transaction(store, 'readonly');
+          const req = tx.objectStore(store).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+      },
+      async put(store, item) {
+        const db = await this.open();
+        return new Promise((resolve) => {
+          const tx = db.transaction(store, 'readwrite');
+          tx.objectStore(store).put(item);
+          tx.oncomplete = () => resolve(item);
+          tx.onerror = () => resolve(item);
+        });
+      },
+      async remove(store, id) {
+        const db = await this.open();
+        return new Promise((resolve) => {
+          const tx = db.transaction(store, 'readwrite');
+          tx.objectStore(store).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      },
+      async saveFile(id, arrayBuffer) {
+        sessionFileCache.set(id, arrayBuffer);
+        try {
+          const db = await this.open();
+          return new Promise((resolve) => {
+            const blob = new Blob([arrayBuffer], { type: 'application/pdf' });
+            const tx = db.transaction('files', 'readwrite');
+            tx.objectStore('files').put({ id, blob });
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          });
+        } catch {
+          return false;
+        }
+      },
+      async getFileBuffer(id) {
+        if (sessionFileCache.has(id)) return sessionFileCache.get(id).slice(0);
+        const db = await this.open();
+        return new Promise((resolve) => {
+          const tx = db.transaction('files', 'readonly');
+          const req = tx.objectStore('files').get(id);
+          req.onsuccess = async () => {
+            const rec = req.result;
+            if (!rec || !rec.blob) return resolve(null);
+            try { resolve(await rec.blob.arrayBuffer()); } catch { resolve(null); }
+          };
+          req.onerror = () => resolve(null);
+        });
+      }
+    };
+
+    async function requestPersistentStorage() {
+      const badge = $('persist-badge');
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          const persisted = await navigator.storage.persist();
+          if (badge) {
+            badge.textContent = persisted ? 'Persistent' : 'Best-Effort';
+            badge.className = `px-1.5 py-0.5 rounded text-[9px] font-semibold ${persisted ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 app-muted'}`;
+          }
+          return;
+        }
+      } catch {}
+      if (badge) badge.textContent = 'Local';
+    }
+
+    /* -----------------------------------------------------------------
+     * D. PURE-JS PDF 1.4 SAMPLE GENERATOR
+     * ----------------------------------------------------------------- */
+    const SampleGen = {
+      escPdf(str) { return String(str).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'); },
+      assemblePdf(pageSpecs) {
+        const enc = new TextEncoder();
+        const chunks = [];
+        let cursor = 0;
+        const pushStr = (s) => { const b = enc.encode(s); chunks.push(b); cursor += b.length; };
+        const objects = {}; const offsets = {}; let nextId = 1;
+        const catalogId = nextId++, pagesId = nextId++, f1 = nextId++, f2 = nextId++, pageIds = [];
+        objects[f1] = `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>`;
+        objects[f2] = `<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>`;
+        pageSpecs.forEach(spec => {
+          const bytes = enc.encode(spec.stream);
+          const cid = nextId++, pid = nextId++;
+          pageIds.push(pid);
+          objects[cid] = `<< /Length ${bytes.length} >>\nstream\n${spec.stream}\nendstream`;
+          objects[pid] = `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${spec.w} ${spec.h}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${cid} 0 R >>`;
+        });
+        objects[pagesId] = `<< /Type /Pages /Kids [${pageIds.map(i => `${i} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
+        objects[catalogId] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+        pushStr('%PDF-1.4\n');
+        const total = nextId - 1;
+        for (let i = 1; i <= total; i++) { offsets[i] = cursor; pushStr(`${i} 0 obj\n${objects[i]}\nendobj\n`); }
+        const xrefStart = cursor;
+        pushStr(`xref\n0 ${total + 1}\n0000000000 65535 f \n`);
+        for (let i = 1; i <= total; i++) pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+        pushStr(`trailer\n<< /Size ${total + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`);
+        const out = new Uint8Array(chunks.reduce((s, c) => s + c.length, 0));
+        let pos = 0; for (const c of chunks) { out.set(c, pos); pos += c.length; }
+        return out.buffer;
+      },
+      createManhwaSample() {
+        const w = 420, h = 900;
+        const panels = [
+          { bg: '0.04 0.04 0.06', accent: '0.90 0.72 0.41', tag: 'CHAPTER 01', title: 'ECLIPSE CHRONICLE', sub: 'The Night the Towers Fell', l1: 'Seamless vertical strip mode active.', l2: 'Try Horizontal Strip or Paged R->L in Display settings!' },
+          { bg: '0.07 0.08 0.14', accent: '0.52 0.76 0.96', tag: 'PANEL 02', title: 'ABOVE THE CITADEL', sub: 'Rain fell upward for the first time.', l1: '"Wait... do you hear that ring?"', l2: 'The silver bell had been silent for a century.' },
+          { bg: '0.11 0.06 0.12', accent: '0.95 0.50 0.65', tag: 'PANEL 03', title: 'ASHES & LANTERNS', sub: 'Shadows stretched across marble.', l1: '"Leave the gate. It is already open."', l2: 'Tap the arrow icon above for Auto-Scroll.' },
+          { bg: '0.05 0.09 0.09', accent: '0.45 0.88 0.72', tag: 'PANEL 04', title: 'THE HIDDEN SEAL', sub: 'A fracture glowed beneath the floor.', l1: 'Save a Memory Note here and exit to test resume.', l2: 'Exact page & scroll offset persist in IndexedDB v2.' },
+          { bg: '0.03 0.03 0.05', accent: '0.88 0.70 0.40', tag: 'END OF CHAPTER 01', title: 'TO BE CONTINUED', sub: 'Import your own PDFs with + Import PDF.', l1: 'Progress reaches 100% seamlessly at the bottom.', l2: 'Add this series to a Playlist from the Playlists tab.' }
+        ];
+        return this.assemblePdf(panels.map((p, i) => ({
+          w, h,
+          stream: [
+            `${p.bg} rg 0 0 ${w} ${h} re f`,
+            `0.14 0.14 0.18 rg 24 540 372 310 re f`,
+            `${p.accent} rg 210 774 m 251 774 284 741 284 700 c 284 659 251 626 210 626 c 169 626 136 659 136 700 c 136 741 169 774 210 774 c f`,
+            `${p.bg} rg 222 758 m 254 758 280 732 280 700 c 280 668 254 642 222 642 c 190 642 164 668 164 700 c 164 732 190 758 222 758 c f`,
+            `0.09 0.09 0.12 rg 24 250 372 250 re f`,
+            `${p.accent} RG 1.5 w 24 250 372 250 re S`,
+            `0.96 0.96 0.98 rg 46 88 328 118 re f`,
+            `BT /F1 11 Tf ${p.accent} rg 42 462 Td (${this.escPdf(p.tag)}) Tj ET`,
+            `BT /F2 26 Tf 0.96 0.95 0.93 rg 42 418 Td (${this.escPdf(p.title)}) Tj ET`,
+            `BT /F1 12 Tf 0.72 0.72 0.78 rg 42 382 Td (${this.escPdf(p.sub)}) Tj ET`,
+            `BT /F1 11 Tf 0.56 0.56 0.62 rg 42 292 Td (Page ${i + 1} of ${panels.length}  |  Nocturne Sample) Tj ET`,
+            `BT /F1 12 Tf 0.10 0.10 0.14 rg 64 156 Td (${this.escPdf(p.l1)}) Tj ET`,
+            `BT /F1 10.5 Tf 0.28 0.28 0.34 rg 64 128 Td (${this.escPdf(p.l2)}) Tj ET`
+          ].join('\n')
+        })));
+      },
+      createBookSample() {
+        const w = 396, h = 612;
+        const chapters = [
+          { ch: 'PROLOGUE', title: 'On Quiet Pages', paras: ['A great reading experience disappears completely.', 'There are no harsh borders or jarring page jumps.', 'Nocturne remembers your exact page, percentage,', 'and memory notes automatically on your device.'] },
+          { ch: 'CHAPTER I', title: 'OLED Night Comfort', paras: ['Open Appearance & Mode and toggle Smart Dark.', 'Crisp white pages turn into velvet OLED darkness,', 'while keeping Manhwa art in Original Colors.', 'Use Custom Theme Studio for your own palette.'] },
+          { ch: 'CHAPTER II', title: 'Dual-Page Spread', paras: ['On Desktop or iPad, press S or tap the Spread icon', 'in the top bar to read two pages side by side.', 'Press F to enter distraction-free fullscreen mode', 'and Cmd/Ctrl+K to jump anywhere in your library.'] },
+          { ch: 'CHAPTER III', title: 'Flexible Flow', paras: ['Every book can switch independently between', 'Vertical Strip, Horizontal Strip, Paged L->R,', 'and Manga Paged R->L inside Display settings.', 'Your preference is saved individually per PDF.'] },
+          { ch: 'EPILOGUE', title: 'Your Shelf Awaits', paras: ['Try creating a Spotify-style Playlist or browsing', 'public-domain classics in the Discover tab.', 'Backup v2 exports your notes, playlists,', 'subcategories, and theme anytime. Happy reading!'] }
+        ];
+        return this.assemblePdf(chapters.map((c, i) => {
+          const ops = [
+            '0.985 0.975 0.955 rg 0 0 396 612 re f',
+            '0.55 0.44 0.25 RG 0.8 w 46 530 m 350 530 l S',
+            `BT /F1 9 Tf 0.55 0.44 0.25 rg 46 544 Td (${this.escPdf(c.ch)}) Tj ET`,
+            `BT /F2 26 Tf 0.12 0.11 0.10 rg 46 472 Td (${this.escPdf(c.title)}) Tj ET`
+          ];
+          let y = 412;
+          c.paras.forEach(line => { ops.push(`BT /F2 12.5 Tf 0.18 0.17 0.16 rg 46 ${y} Td (${this.escPdf(line)}) Tj ET`); y -= 28; });
+          ops.push(`BT /F2 10 Tf 0.45 0.42 0.38 rg 182 46 Td (${i + 1} / ${chapters.length}) Tj ET`);
+          return { w, h, stream: ops.join('\n') };
+        }));
+      }
+    };
+
+    /* -----------------------------------------------------------------
+     * E. PDF.JS LOADER & MEMORY HELPERS
+     * ----------------------------------------------------------------- */
+    let workerFallbackLoaded = false;
+    async function ensurePdfJs() {
+      if (window.pdfjsLib) {
+        if (!window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
+        }
+        return window.pdfjsLib;
+      }
+      for (let i = 0; i < 30; i++) {
+        await new Promise(r => setTimeout(r, 150));
+        if (window.pdfjsLib) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
+          return window.pdfjsLib;
+        }
+      }
+      throw new Error('PDF engine failed to load. Check your internet connection once to cache PDF.js.');
+    }
+
+    async function loadPdfDocument(arrayBuffer, onPassword) {
+      const lib = await ensurePdfJs();
+      const attempt = async (disableWorker = false) => {
+        const task = lib.getDocument({
+          data: arrayBuffer.slice(0),
+          disableWorker,
+          cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+          cMapPacked: true,
+          useSystemFonts: true
+        });
+        task.onPassword = (updatePassword, reason) => onPassword(updatePassword, reason === 2);
+        return task.promise;
+      };
+      try {
+        return await attempt(false);
+      } catch (err) {
+        if (!workerFallbackLoaded && String(err?.message || err).toLowerCase().includes('worker')) {
+          await new Promise((resolve) => {
+            const s = document.createElement('script');
+            s.src = PDFJS_WORKER_URL;
+            s.crossOrigin = 'anonymous';
+            s.onload = () => { workerFallbackLoaded = true; resolve(); };
+            s.onerror = () => resolve();
+            document.head.appendChild(s);
+          });
+          return await attempt(true);
+        }
+        throw err;
+      }
+    }
+
+    function computeSafeScale(vp1, targetCssWidth) {
+      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      let scale = (targetCssWidth * dpr) / Math.max(1, vp1.width);
+      const area = (vp1.width * scale) * (vp1.height * scale);
+      if (area > MAX_CANVAS_AREA) scale *= Math.sqrt(MAX_CANVAS_AREA / area);
+      if (vp1.width * scale > MAX_CANVAS_SIDE) scale = MAX_CANVAS_SIDE / vp1.width;
+      if (vp1.height * scale > MAX_CANVAS_SIDE) scale = MAX_CANVAS_SIDE / vp1.height;
+      return Math.max(0.25, scale);
+    }
+
+    async function renderCoverThumbnail(pdfDoc) {
+      const page = await pdfDoc.getPage(1);
+      const vp1 = page.getViewport({ scale: 1 });
+      const scale = Math.min(340 / vp1.width, 640 / vp1.height);
+      const vp = page.getViewport({ scale });
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(vp.width));
+      c.height = Math.max(1, Math.round(vp.height));
+      const ctx = c.getContext('2d', { alpha: false });
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      let dataUrl = '';
+      try { dataUrl = c.toDataURL('image/jpeg', 0.80); } catch {}
+      releaseCanvas(c);
+      return { dataUrl, aspect: vp1.height / Math.max(1, vp1.width) };
+    }
+
+    /* -----------------------------------------------------------------
+     * F. APP STATE & NAVIGATION
+     * ----------------------------------------------------------------- */
+    const state = {
+      books: [],
+      playlists: [],
+      subcategories: [],
+      activeView: 'library', // library | playlists | discover | notes
+      activeFilter: 'all',
+      activeSubcat: '',
+      search: '',
+      discoverSource: 'openlibrary',
+      discoverCache: {},
+      // Reader state
+      readerOpen: false,
+      readerSessionId: 0,
+      book: null,
+      pdfDoc: null,
+      totalPages: 0,
+      pageRatios: [],
+      stripSlots: [],
+      liveCanvases: new Map(),
+      renderTasks: new Map(),
+      isRestoring: false,
+      hudVisible: true,
+      sessionStartTs: 0,
+      sessionStartPct: 0,
+      sessionTimerId: null,
+      saveTimerId: null,
+      autoScrollOpen: false,
+      autoScrollRunning: false,
+      autoScrollSpeed: 1.0,
+      autoScrollRaf: null,
+      autoScrollLastTs: 0,
+      wakeLock: null,
+      notesTab: 'notes',
+      pagesTab: 'thumbs',
+      infoModalBookId: null,
+      editingPlaylistId: null,
+      thumbObserver: null,
+      pdfOutlineCache: null,
+      tapStartX: 0,
+      tapStartY: 0,
+      tapStartTime: 0,
+      touchStartX: 0,
+      touchStartY: 0
+    };
+
+    const el = {
+      libView: $('library-view'),
+      readerView: $('reader-view'),
+      heroSec: $('continue-hero-section'),
+      carouselSec: $('continue-carousel-section'),
+      carousel: $('continue-carousel'),
+      carouselCount: $('continue-carousel-count'),
+      filterChips: $('filter-chips'),
+      subcatRow: $('subcategory-row'),
+      libContainer: $('library-container'),
+      sortSelect: $('sort-select'),
+      searchWrap: $('search-bar-wrap'),
+      searchInput: $('library-search'),
+      btnClearSearch: $('btn-clear-search'),
+      storageLabel: $('storage-label'),
+      storageBar: $('storage-bar'),
+      // Reader
+      topHud: $('reader-top-hud'),
+      bottomHud: $('reader-bottom-hud'),
+      viewport: $('reader-viewport'),
+      stripContainer: $('strip-container'),
+      hstripContainer: $('hstrip-container'),
+      pagedContainer: $('paged-container'),
+      pagedSlot: $('paged-canvas-slot'),
+      loading: $('reader-loading'),
+      loadingText: $('reader-loading-text'),
+      focusGuide: $('focus-guide'),
+      readerTitle: $('reader-title'),
+      readerModeBadge: $('reader-mode-badge'),
+      readerHudPct: $('reader-hud-percent'),
+      readerSessionTime: $('reader-session-time'),
+      scrubber: $('page-scrubber'),
+      scrubberFill: $('scrubber-fill'),
+      scrubberPageLbl: $('scrubber-page-label'),
+      scrubberPctLbl: $('scrubber-pct-label'),
+      edgeFill: $('edge-progress-fill'),
+      edgeMiniPill: $('edge-mini-pill'),
+      bookmarkIcon: $('bookmark-icon'),
+      notesDot: $('notes-dot'),
+      quickFilterLbl: $('quick-filter-label'),
+      resumeBanner: $('resume-banner'),
+      resumeBannerText: $('resume-banner-text'),
+      asPill: $('autoscroll-pill'),
+      asIcon: $('as-icon'),
+      asSpeedLbl: $('as-speed-label')
+    };
+
+    function switchNavView(view) {
+      state.activeView = view;
+      ['library', 'playlists', 'discover', 'notes'].forEach(v => {
+        const panel = $(`view-panel-${v}`);
+        if (panel) panel.classList.toggle('hidden', v !== view);
+      });
+      document.querySelectorAll('[data-nav-view]').forEach(btn => {
+        const active = btn.dataset.navView === view;
+        btn.classList.toggle('app-accent-soft', active);
+        btn.classList.toggle('app-muted', !active);
+      });
+      if (view === 'library') { renderFilterChips(); renderSubcatRow(); renderHeroCard(); renderContinueCarousel(); renderLibraryContent(); }
+      if (view === 'playlists') renderPlaylistsView();
+      if (view === 'discover') renderDiscoverView();
+      if (view === 'notes') renderGlobalNotesFeed();
+    }
+
+    async function refreshAllData() {
+      try {
+        state.books = await DB.getAll('books');
+        state.playlists = await DB.getAll('playlists');
+        state.subcategories = await DB.getAll('subcategories');
+      } catch {}
+      updateStorageMeter();
+      switchNavView(state.activeView);
+    }
+
+    async function updateStorageMeter() {
+      try {
+        if (navigator.storage && navigator.storage.estimate) {
+          const est = await navigator.storage.estimate();
+          const used = est.usage || 0;
+          const quota = est.quota || (250 * 1024 * 1024);
+          el.storageLabel.textContent = `${fmtBytes(used)} used`;
+          el.storageBar.style.width = `${clamp((used / quota) * 100, 3, 100)}%`;
+          return;
+        }
+      } catch {}
+      const total = state.books.reduce((s, b) => s + (b.fileSize || 0), 0);
+      el.storageLabel.textContent = `${fmtBytes(total)} in library`;
+      el.storageBar.style.width = total > 0 ? '18%' : '3%';
+    }
+
+    /* -----------------------------------------------------------------
+     * G. LIBRARY, CONTINUE CAROUSEL & SUBCATEGORIES
+     * ----------------------------------------------------------------- */
+    function renderFilterChips() {
+      const counts = {
+        all: state.books.length,
+        reading: state.books.filter(b => b.percent > 0 && !b.finished).length,
+        manhwa: state.books.filter(b => b.type === 'manhwa').length,
+        book: state.books.filter(b => b.type === 'book').length,
+        manga: state.books.filter(b => b.type === 'manga').length,
+        finished: state.books.filter(b => b.finished).length
+      };
+      const defs = [
+        { id: 'all', label: 'All' }, { id: 'reading', label: 'Reading' },
+        { id: 'manhwa', label: 'Manhwa' }, { id: 'book', label: 'Books' },
+        { id: 'manga', label: 'Manga' }, { id: 'finished', label: 'Finished' }
+      ];
+      el.filterChips.innerHTML = defs.map(d => {
+        const active = state.activeFilter === d.id;
+        return `<button data-filter-chip="${d.id}" class="shrink-0 h-8 px-3 rounded-full text-xs font-semibold border transition flex items-center gap-1.5 active:scale-95 ${
+          active ? 'app-accent-bg border-transparent shadow' : 'app-surface-2 hover:opacity-90'
+        }"><span>${d.label}</span><span class="text-[10px] opacity-70 tabular-nums">${counts[d.id]}</span></button>`;
+      }).join('');
+      el.filterChips.querySelectorAll('[data-filter-chip]').forEach(btn => {
+        btn.onclick = () => {
+          state.activeFilter = btn.dataset.filterChip;
+          state.activeSubcat = '';
+          renderFilterChips();
+          renderSubcatRow();
+          renderLibraryContent();
+        };
+      });
+    }
+
+    function renderSubcatRow() {
+      if (!['manhwa', 'book', 'manga', 'all'].includes(state.activeFilter)) {
+        el.subcatRow.classList.add('hidden');
+        return;
+      }
+      const list = state.subcategories.filter(s => state.activeFilter === 'all' || s.parent === state.activeFilter);
+      el.subcatRow.classList.remove('hidden');
+      el.subcatRow.innerHTML = `
+        <button data-subcat="" class="shrink-0 h-7 px-2.5 rounded-full text-[11px] font-medium border transition ${!state.activeSubcat ? 'app-accent-soft border-[var(--accent)]/40' : 'app-surface border app-muted'}">All tags</button>
+        ${list.map(s => `<button data-subcat="${esc(s.name)}" class="shrink-0 h-7 px-2.5 rounded-full text-[11px] font-medium border transition ${state.activeSubcat === s.name ? 'app-accent-soft border-[var(--accent)]/40' : 'app-surface border app-muted'}">${esc(s.name)}</button>`).join('')}
+        <button id="btn-add-subcat" class="shrink-0 h-7 px-2.5 rounded-full text-[11px] font-medium app-surface-2 border border-dashed app-muted hover:opacity-100">+ Tag</button>`;
+      el.subcatRow.querySelectorAll('[data-subcat]').forEach(b => {
+        b.onclick = () => { state.activeSubcat = b.dataset.subcat; renderSubcatRow(); renderLibraryContent(); };
+      });
+      $('btn-add-subcat').onclick = async () => {
+        const name = prompt('New subcategory name (e.g. Murim, Sci-Fi, Philosophy):');
+        if (!name || !name.trim()) return;
+        const parent = ['manhwa', 'book', 'manga'].includes(state.activeFilter) ? state.activeFilter : 'book';
+        const sub = { id: uid('sub'), name: name.trim(), parent };
+        await DB.put('subcategories', sub);
+        state.subcategories.push(sub);
+        renderSubcatRow();
+        showToast(`Added "${sub.name}" subcategory`);
+      };
+    }
+
+    function renderHeroCard() {
+      const recent = [...state.books]
+        .filter(b => (b.lastReadAt || 0) > 0 && !b.finished)
+        .sort((a, b) => (b.lastReadAt || 0) - (a.lastReadAt || 0))[0]
+        || [...state.books].sort((a, b) => (b.lastReadAt || b.addedAt || 0) - (a.lastReadAt || a.addedAt || 0))[0];
+      if (!recent) { el.heroSec.classList.add('hidden'); return; }
+      el.heroSec.classList.remove('hidden');
+      const pct = clamp(recent.percent || 0, 0, 100);
+      const hasStarted = pct > 0 || (recent.lastPage || 1) > 1;
+      const memo = recent.pinnedNote ? `“${esc(recent.pinnedNote)}”` : (recent.autoNote ? esc(recent.autoNote) : `Ready to begin · ${recent.pageCount} pages`);
+      el.heroSec.innerHTML = `
+        <div class="relative rounded-3xl app-surface border overflow-hidden p-4 sm:p-5 flex items-center gap-4 sm:gap-5 cursor-pointer group hover:border-[var(--accent)]/50 transition" id="hero-resume-card">
+          <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full opacity-15 blur-3xl pointer-events-none" style="background: var(--accent);"></div>
+          <div class="w-20 sm:w-24 aspect-[2/3] rounded-2xl overflow-hidden shrink-0 app-surface-2 cover-shadow relative">
+            ${recent.coverUrl ? `<img src="${recent.coverUrl}" alt="${esc(recent.title)}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center p-2 text-center font-serif text-sm app-muted">${esc(recent.title)}</div>`}
+          </div>
+          <div class="flex-1 min-w-0 flex flex-col gap-2">
+            <div class="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider">
+              <span class="app-accent flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full inline-block" style="background: var(--accent);"></span>${hasStarted ? 'Continue Reading' : 'Up Next'}</span>
+              <span class="app-muted">· ${MODE_LABELS[recent.readingMode || recent.type] || 'PDF'}</span>
+              ${recent.lastReadAt ? `<span class="app-muted hidden sm:inline">· ${fmtRelTime(recent.lastReadAt)}</span>` : ''}
+            </div>
+            <h2 class="font-serif text-2xl sm:text-3xl leading-none truncate">${esc(recent.title)}</h2>
+            <div class="flex items-center gap-3">
+              <div class="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%; background: var(--accent);"></div></div>
+              <span class="text-xs font-bold tabular-nums app-accent shrink-0">${fmtPct(pct)}</span>
+            </div>
+            <p class="text-[11px] sm:text-xs app-muted line-clamp-2"><span class="opacity-70">p.${recent.lastPage || 1}/${recent.pageCount || '?'} · </span>${memo}</p>
+            <div class="flex items-center gap-2 pt-0.5">
+              <button class="h-9 px-4 rounded-xl app-accent-bg font-semibold text-xs flex items-center gap-1.5 active:scale-95 transition">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l15 8-15 8z"/></svg>
+                ${hasStarted ? `Resume p.${recent.lastPage || 1}` : 'Start Reading'}
+              </button>
+              <button data-hero-info="${recent.id}" class="h-9 px-3 rounded-xl app-surface-2 border text-xs font-medium active:scale-95 transition">Memory &amp; Info</button>
+            </div>
+          </div>
+        </div>`;
+      $('hero-resume-card').onclick = (e) => {
+        if (e.target.closest('[data-hero-info]')) { openBookInfoModal(recent.id); return; }
+        openBookReader(recent.id);
+      };
+    }
+
+    function renderContinueCarousel() {
+      const recentActive = [...state.books]
+        .filter(b => (b.percent || 0) > 0 && !b.finished)
+        .sort((a, b) => (b.lastReadAt || 0) - (a.lastReadAt || 0));
+      const items = recentActive.slice(1); // Exclude hero item
+      if (!items.length) { el.carouselSec.classList.add('hidden'); return; }
+      el.carouselSec.classList.remove('hidden');
+      el.carouselCount.textContent = `${items.length} active`;
+      el.carousel.innerHTML = items.map(b => `
+        <button data-car-open="${b.id}" class="w-40 sm:w-44 shrink-0 p-2.5 rounded-2xl app-surface border text-left flex flex-col gap-2 hover:border-[var(--accent)]/50 transition active:scale-95">
+          <div class="w-full aspect-[16/10] rounded-xl overflow-hidden app-surface-2 relative">
+            ${b.coverUrl ? `<img src="${b.coverUrl}" class="w-full h-full object-cover" alt="" />` : ''}
+            <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-bold text-white tabular-nums">${fmtPct(b.percent)}</span>
+          </div>
+          <p class="text-xs font-semibold truncate">${esc(b.title)}</p>
+          <div class="w-full h-1 rounded-full bg-white/10 overflow-hidden"><div class="h-full" style="width:${b.percent}%; background: var(--accent);"></div></div>
+        </button>`).join('');
+      el.carousel.querySelectorAll('[data-car-open]').forEach(btn => {
+        btn.onclick = () => openBookReader(btn.dataset.carOpen);
+      });
+    }
+
+    function getFilteredBooks() {
+      const q = state.search.trim().toLowerCase();
+      let list = [...state.books];
+      if (state.activeFilter === 'reading') list = list.filter(b => (b.percent || 0) > 0 && !b.finished);
+      else if (state.activeFilter === 'finished') list = list.filter(b => b.finished);
+      else if (['manhwa', 'book', 'manga'].includes(state.activeFilter)) list = list.filter(b => b.type === state.activeFilter);
+      if (state.activeSubcat) list = list.filter(b => b.subcategory === state.activeSubcat);
+      if (q) {
+        list = list.filter(b =>
+          (b.title || '').toLowerCase().includes(q) ||
+          (b.subcategory || '').toLowerCase().includes(q) ||
+          (b.pinnedNote || '').toLowerCase().includes(q) ||
+          (b.notes || []).some(n => (n.text || '').toLowerCase().includes(q))
+        );
+      }
+      const sort = prefs.sort || 'recent';
+      if (sort === 'recent') list.sort((a, b) => (b.lastReadAt || b.addedAt || 0) - (a.lastReadAt || a.addedAt || 0));
+      else if (sort === 'progress') list.sort((a, b) => (b.percent || 0) - (a.percent || 0));
+      else if (sort === 'added') list.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+      else if (sort === 'title') list.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+      return list;
+    }
+
+    function renderLibraryContent() {
+      $('btn-view-grid').className = `w-8 h-8 rounded-lg flex items-center justify-center transition ${prefs.view === 'grid' ? 'app-accent-bg' : 'app-muted'}`;
+      $('btn-view-list').className = `w-8 h-8 rounded-lg flex items-center justify-center transition ${prefs.view === 'list' ? 'app-accent-bg' : 'app-muted'}`;
+      const list = getFilteredBooks();
+      if (!list.length) {
+        el.libContainer.innerHTML = `
+          <div class="rounded-3xl app-surface border border-dashed p-10 text-center flex flex-col items-center gap-3">
+            <h3 class="font-serif text-2xl">No PDFs found here</h3>
+            <p class="text-xs app-muted max-w-xs">${state.search ? 'Try clearing your search or subcategory filter.' : 'Import any Book, Manhwa, or Manga PDF.'}</p>
+            <button id="empty-import-btn" class="mt-1 h-10 px-5 rounded-xl app-accent-bg font-semibold text-xs active:scale-95 transition">Import PDF</button>
+          </div>`;
+        $('empty-import-btn')?.addEventListener('click', () => $('pdf-file-input').click());
+        return;
+      }
+      if (prefs.view === 'list') {
+        el.libContainer.innerHTML = `<div class="space-y-2.5 anim-fade-up">${list.map(renderBookListItem).join('')}</div>`;
+      } else {
+        el.libContainer.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4 sm:gap-5 anim-fade-up">${list.map(renderBookGridCard).join('')}</div>`;
+      }
+      el.libContainer.querySelectorAll('[data-open-book]').forEach(node => {
+        node.onclick = (e) => {
+          if (e.target.closest('[data-book-menu]')) return;
+          openBookReader(node.dataset.openBook);
+        };
+      });
+      el.libContainer.querySelectorAll('[data-book-menu]').forEach(btn => {
+        btn.onclick = (e) => { e.stopPropagation(); openBookInfoModal(btn.dataset.bookMenu); };
+      });
+    }
+
+    function renderBookGridCard(b) {
+      const pct = clamp(b.percent || 0, 0, 100);
+      const badgeText = b.finished ? 'Done' : (pct > 0 ? fmtPct(pct) : 'New');
+      return `
+        <article data-open-book="${b.id}" class="flex flex-col gap-2 cursor-pointer group">
+          <div class="relative aspect-[2/3] w-full rounded-2xl overflow-hidden app-surface-2 cover-shadow transition-transform duration-200 group-hover:-translate-y-1 group-active:scale-[0.98]">
+            ${b.coverUrl ? `<img src="${b.coverUrl}" alt="${esc(b.title)}" class="w-full h-full object-cover" loading="lazy" />` : `<div class="w-full h-full flex items-center justify-center p-3 text-center font-serif text-lg app-muted">${esc(b.title)}</div>`}
+            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums shadow ${b.finished ? 'bg-emerald-500 text-black' : 'bg-black/70 text-white backdrop-blur-md border border-white/15'}">${badgeText}</span>
+            <button data-book-menu="${b.id}" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-white flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition" aria-label="Book Options">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+            </button>
+            <div class="absolute inset-x-0 bottom-0 pt-8 pb-2 px-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
+              <div class="flex items-center justify-between text-[10px] text-white/90 font-medium tabular-nums mb-1">
+                <span>${esc(b.subcategory || b.type || 'PDF')}</span>
+                <span>p.${b.lastPage || 1}/${b.pageCount || '?'}</span>
+              </div>
+              <div class="w-full h-1 rounded-full bg-white/25 overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%; background: ${b.finished ? '#34d399' : 'var(--accent)'};"></div></div>
+            </div>
+          </div>
+          <div class="px-0.5 min-w-0">
+            <h3 class="text-xs sm:text-[13px] font-semibold leading-snug truncate">${esc(b.title)}</h3>
+            <p class="text-[11px] app-muted truncate mt-0.5">${esc(b.pinnedNote || b.autoNote || `${b.pageCount || 1} pages`)}</p>
+          </div>
+        </article>`;
+    }
+
+    function renderBookListItem(b) {
+      const pct = clamp(b.percent || 0, 0, 100);
+      return `
+        <article data-open-book="${b.id}" class="p-3 rounded-2xl app-surface border flex items-center gap-3.5 cursor-pointer hover:border-[var(--accent)]/50 transition">
+          <div class="w-12 aspect-[2/3] rounded-xl overflow-hidden app-surface-2 shrink-0 cover-shadow">${b.coverUrl ? `<img src="${b.coverUrl}" class="w-full h-full object-cover" alt="" />` : ''}</div>
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-semibold truncate">${esc(b.title)}</h3>
+              <span class="text-xs font-bold tabular-nums shrink-0 ${b.finished ? 'text-emerald-400' : 'app-accent'}">${b.finished ? '100%' : fmtPct(pct)}</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%; background: ${b.finished ? '#34d399' : 'var(--accent)'};"></div></div>
+            <div class="flex items-center justify-between gap-2 text-[11px] app-muted">
+              <p class="truncate">${esc(b.pinnedNote || b.autoNote || b.subcategory || 'Not started yet')}</p>
+              <span class="shrink-0 tabular-nums">p.${b.lastPage || 1}/${b.pageCount || '?'}</span>
+            </div>
+          </div>
+          <button data-book-menu="${b.id}" class="w-9 h-9 rounded-xl app-surface-2 border flex items-center justify-center shrink-0"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+        </article>`;
+    }
+
+    /* -----------------------------------------------------------------
+     * H. SPOTIFY-STYLE PLAYLISTS (Smart + User Queues)
+     * ----------------------------------------------------------------- */
+    function renderMosaic(bookIds) {
+      const books = bookIds.map(id => state.books.find(b => b.id === id)).filter(Boolean);
+      if (books.length >= 4) {
+        return `<div class="w-full h-full grid grid-cols-2 grid-rows-2 gap-0.5 bg-black/40">${books.slice(0, 4).map(b => b.coverUrl ? `<img src="${b.coverUrl}" class="w-full h-full object-cover" alt=""/>` : `<div class="app-surface-2"></div>`).join('')}</div>`;
+      }
+      if (books[0] && books[0].coverUrl) return `<img src="${books[0].coverUrl}" class="w-full h-full object-cover" alt="" />`;
+      return `<div class="w-full h-full app-surface-2 flex items-center justify-center app-muted font-serif text-xl">♪</div>`;
+    }
+
+    function renderPlaylistsView() {
+      const smart = [
+        { id: 'smart_active', name: 'Active Queue', desc: 'Currently reading & unfinished', ids: state.books.filter(b => b.percent > 0 && !b.finished).map(b => b.id) },
+        { id: 'smart_almost', name: 'Almost Finished (≥75%)', desc: 'Ready to wrap up', ids: state.books.filter(b => b.percent >= 75 && !b.finished).map(b => b.id) },
+        { id: 'smart_notes', name: 'Saved Notes', desc: 'Titles with pinned memos or logs', ids: state.books.filter(b => b.pinnedNote || (b.notes || []).length).map(b => b.id) }
+      ];
+      const box = $('playlists-content');
+      box.innerHTML = `
+        <div>
+          <h3 class="text-[10px] font-semibold uppercase tracking-wider app-muted mb-3">Smart Playlists</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            ${smart.map(s => `
+              <div class="p-3.5 rounded-2xl app-surface border flex items-center gap-3.5">
+                <div class="w-16 h-16 rounded-xl overflow-hidden shrink-0 cover-shadow">${renderMosaic(s.ids)}</div>
+                <div class="flex-1 min-w-0">
+                  <h4 class="text-sm font-semibold truncate">${esc(s.name)}</h4>
+                  <p class="text-[11px] app-muted truncate">${s.ids.length} title${s.ids.length === 1 ? '' : 's'}</p>
+                  <button data-play-ids="${s.ids.join(',')}" class="mt-2 h-7 px-3 rounded-lg app-accent-bg text-[11px] font-semibold active:scale-95 transition">Play Queue</button>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>
+        <div>
+          <h3 class="text-[10px] font-semibold uppercase tracking-wider app-muted mb-3">Your Playlists</h3>
+          ${state.playlists.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${state.playlists.map(pl => `
+              <div class="p-4 rounded-2xl app-surface border flex flex-col gap-3">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-20 h-20 rounded-xl overflow-hidden shrink-0 cover-shadow">${renderMosaic(pl.bookIds || [])}</div>
+                  <div class="flex-1 min-w-0">
+                    <h4 class="text-sm font-semibold truncate">${esc(pl.name)}</h4>
+                    <p class="text-[11px] app-muted line-clamp-2">${esc(pl.description || `${(pl.bookIds || []).length} items`)}</p>
+                    <div class="flex items-center gap-1.5 mt-2">
+                      <button data-play-ids="${(pl.bookIds || []).join(',')}" class="h-7 px-3 rounded-lg app-accent-bg text-[11px] font-semibold active:scale-95 transition">Play</button>
+                      <button data-edit-pl="${pl.id}" class="h-7 px-2.5 rounded-lg app-surface-2 border text-[11px] font-medium">Edit</button>
+                    </div>
+                  </div>
+                </div>
+                ${(pl.bookIds || []).length ? `<div class="space-y-1 pt-2 border-t app-border">${pl.bookIds.map((id, idx) => {
+                  const bk = state.books.find(x => x.id === id);
+                  if (!bk) return '';
+                  return `<div class="flex items-center justify-between gap-2 text-xs py-1">
+                    <button data-open-bk="${bk.id}" class="truncate text-left flex-1 hover:text-[var(--accent)]">${idx + 1}. ${esc(bk.title)}</button>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button data-pl-move="${pl.id}:${idx}:-1" class="w-6 h-6 rounded app-surface-2 text-[10px]" title="Move Up">↑</button>
+                      <button data-pl-move="${pl.id}:${idx}:1" class="w-6 h-6 rounded app-surface-2 text-[10px]" title="Move Down">↓</button>
+                    </div>
+                  </div>`;
+                }).join('')}</div>` : ''}
+              </div>`).join('')}
+          </div>` : `<div class="rounded-3xl app-surface border border-dashed p-10 text-center text-xs app-muted">No custom playlists yet. Tap <strong>New Playlist</strong> to build a reading queue.</div>`}
+        </div>`;
+
+      box.querySelectorAll('[data-play-ids]').forEach(btn => {
+        btn.onclick = () => {
+          const ids = (btn.dataset.playIds || '').split(',').filter(Boolean);
+          const first = ids.map(id => state.books.find(b => b.id === id)).find(b => b && !b.finished) || state.books.find(b => b.id === ids[0]);
+          if (first) openBookReader(first.id);
+          else showToast('This playlist is empty');
+        };
+      });
+      box.querySelectorAll('[data-edit-pl]').forEach(btn => btn.onclick = () => openPlaylistModal(btn.dataset.editPl));
+      box.querySelectorAll('[data-open-bk]').forEach(btn => btn.onclick = () => openBookReader(btn.dataset.openBk));
+      box.querySelectorAll('[data-pl-move]').forEach(btn => {
+        btn.onclick = async () => {
+          const [plId, idxStr, dirStr] = btn.dataset.plMove.split(':');
+          const pl = state.playlists.find(x => x.id === plId);
+          if (!pl) return;
+          const idx = Number(idxStr), dir = Number(dirStr), to = idx + dir;
+          if (to < 0 || to >= pl.bookIds.length) return;
+          const [moved] = pl.bookIds.splice(idx, 1);
+          pl.bookIds.splice(to, 0, moved);
+          await DB.put('playlists', pl);
+          renderPlaylistsView();
+        };
+      });
+    }
+
+    function openPlaylistModal(editId = null) {
+      state.editingPlaylistId = editId;
+      const pl = editId ? state.playlists.find(x => x.id === editId) : null;
+      $('pl-modal-heading').textContent = pl ? 'Edit Playlist' : 'New Playlist';
+      $('pl-name-input').value = pl ? pl.name : '';
+      $('pl-desc-input').value = pl ? (pl.description || '') : '';
+      $('btn-pl-delete').classList.toggle('hidden', !pl);
+      const selected = new Set(pl ? (pl.bookIds || []) : []);
+      $('pl-books-checklist').innerHTML = state.books.map(b => `
+        <label class="flex items-center gap-2.5 p-2 rounded-xl app-surface-2 border cursor-pointer">
+          <input type="checkbox" value="${b.id}" ${selected.has(b.id) ? 'checked' : ''} class="w-4 h-4 accent-[var(--accent)] rounded" />
+          <span class="truncate flex-1">${esc(b.title)}</span>
+          <span class="text-[10px] app-muted">${fmtPct(b.percent)}</span>
+        </label>`).join('') || `<p class="text-xs app-muted">Import PDFs first to add them to playlists.</p>`;
+      $('modal-playlist').classList.remove('hidden');
+    }
+
+    /* -----------------------------------------------------------------
+     * I. DISCOVER (Public-Domain Library: Open Library, Gutenberg, Standard)
+     * ----------------------------------------------------------------- */
+    function renderDiscoverView() {
+      document.querySelectorAll('#discover-source-tabs button').forEach(btn => {
+        const active = btn.dataset.source === state.discoverSource;
+        btn.classList.toggle('app-accent-bg', active);
+        btn.classList.toggle('app-muted', !active);
+      });
+      const body = $('discover-body');
+      if (state.discoverSource === 'standard') {
+        body.innerHTML = `
+          <div class="p-5 rounded-3xl app-surface border space-y-4 text-xs">
+            <h3 class="font-serif text-2xl">Standard Ebooks</h3>
+            <p class="app-muted leading-relaxed">Carefully typeset public-domain ebooks. Browse directly on Standard Ebooks, download a copy, and import it into Nocturne. Patrons Circle members can store their OPDS email locally below.</p>
+            <div class="flex flex-wrap gap-2">
+              <a href="https://standardebooks.org/ebooks" target="_blank" rel="noopener" class="h-9 px-4 rounded-xl app-accent-bg font-semibold flex items-center">Browse Catalog ↗</a>
+              <a href="https://standardebooks.org/feeds/opds" target="_blank" rel="noopener" class="h-9 px-4 rounded-xl app-surface-2 border font-semibold flex items-center">OPDS Feed ↗</a>
+            </div>
+            <div class="pt-3 border-t app-border">
+              <label class="block text-[10px] uppercase tracking-wider font-semibold app-muted mb-1">Patrons Circle OPDS Email (saved locally)</label>
+              <div class="flex gap-2">
+                <input id="opds-email-input" type="email" value="${esc(prefs.opdsEmail || '')}" placeholder="you@example.com" class="flex-1 h-9 px-3 rounded-xl app-surface-2 border outline-none focus:border-[var(--accent)]" />
+                <button id="btn-save-opds" class="h-9 px-3.5 rounded-xl app-accent-bg font-semibold">Save</button>
+              </div>
+            </div>
+          </div>`;
+        $('btn-save-opds').onclick = () => {
+          prefs.opdsEmail = $('opds-email-input').value.trim();
+          savePrefs();
+          showToast('OPDS email saved locally');
+        };
+        return;
+      }
+
+      const isOL = state.discoverSource === 'openlibrary';
+      body.innerHTML = `
+        <div class="flex gap-2">
+          <input id="discover-query" type="search" placeholder="${isOL ? 'Search Open Library (e.g. Frankenstein, Sherlock, Dracula)...' : 'Search Project Gutenberg (e.g. Pride and Prejudice)...'}" class="flex-1 h-10 px-4 rounded-xl app-surface-2 border text-sm outline-none focus:border-[var(--accent)]" />
+          <button id="btn-discover-search" class="h-10 px-5 rounded-xl app-accent-bg font-semibold text-xs active:scale-95 transition">Search</button>
+        </div>
+        <div id="discover-results" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div class="col-span-full p-8 rounded-2xl app-surface border border-dashed text-center app-muted">Type a title or author above and tap Search.</div>
+        </div>`;
+
+      const runSearch = async () => {
+        const q = $('discover-query').value.trim();
+        if (!q) return;
+        const resBox = $('discover-results');
+        resBox.innerHTML = `<div class="col-span-full p-8 text-center app-muted">Searching ${isOL ? 'Open Library' : 'Project Gutenberg'}…</div>`;
+        try {
+          if (isOL) {
+            const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=12`;
+            const resp = await fetch(url);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const data = await resp.json();
+            const docs = data.docs || [];
+            if (!docs.length) { resBox.innerHTML = `<div class="col-span-full p-8 text-center app-muted">No results found.</div>`; return; }
+            resBox.innerHTML = docs.map(d => {
+              const cover = d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '';
+              const ia = Array.isArray(d.ia) ? d.ia[0] : '';
+              return `<div class="p-3 rounded-2xl app-surface border flex gap-3">
+                <div class="w-14 aspect-[2/3] rounded-lg overflow-hidden app-surface-2 shrink-0">${cover ? `<img src="${cover}" class="w-full h-full object-cover" alt="" />` : ''}</div>
+                <div class="flex-1 min-w-0 flex flex-col justify-between">
+                  <div>
+                    <h4 class="font-semibold truncate">${esc(d.title)}</h4>
+                    <p class="text-[11px] app-muted truncate">${esc((d.author_name || []).slice(0, 2).join(', ') || 'Unknown Author')}</p>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5 mt-2">
+                    ${ia ? `<button data-ia-import="${esc(ia)}" data-ia-title="${esc(d.title)}" class="h-7 px-2.5 rounded-lg app-accent-bg font-semibold text-[10px]">Import PDF</button>` : ''}
+                    <a href="https://openlibrary.org${esc(d.key)}" target="_blank" rel="noopener" class="h-7 px-2.5 rounded-lg app-surface-2 border text-[10px] font-medium flex items-center">Open ↗</a>
+                  </div>
+                </div>
+              </div>`;
+            }).join('');
+            resBox.querySelectorAll('[data-ia-import]').forEach(btn => {
+              btn.onclick = () => importFromInternetArchive(btn.dataset.iaImport, btn.dataset.iaTitle);
+            });
+          } else {
+            const url = `https://gutendex.com/books?search=${encodeURIComponent(q)}`;
+            const resp = await fetch(url);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const data = await resp.json();
+            const books = data.results || [];
+            if (!books.length) { resBox.innerHTML = `<div class="col-span-full p-8 text-center app-muted">No results found.</div>`; return; }
+            resBox.innerHTML = books.slice(0, 12).map(b => {
+              const cover = b.formats?.['image/jpeg'] || '';
+              const webUrl = `https://www.gutenberg.org/ebooks/${b.id}`;
+              return `<div class="p-3 rounded-2xl app-surface border flex gap-3">
+                <div class="w-14 aspect-[2/3] rounded-lg overflow-hidden app-surface-2 shrink-0">${cover ? `<img src="${cover}" class="w-full h-full object-cover" alt="" />` : ''}</div>
+                <div class="flex-1 min-w-0 flex flex-col justify-between">
+                  <div>
+                    <h4 class="font-semibold truncate">${esc(b.title)}</h4>
+                    <p class="text-[11px] app-muted truncate">${esc((b.authors || []).map(a => a.name).join(', ') || 'Public Domain')}</p>
+                  </div>
+                  <div class="flex gap-1.5 mt-2">
+                    <a href="${webUrl}" target="_blank" rel="noopener" class="h-7 px-2.5 rounded-lg app-accent-bg font-semibold text-[10px] flex items-center">View &amp; Download ↗</a>
+                  </div>
+                </div>
+              </div>`;
+            }).join('');
+          }
+        } catch (err) {
+          resBox.innerHTML = `<div class="col-span-full p-5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs">
+            Could not fetch directly (${esc(err.message)}). Public APIs sometimes restrict browser CORS or return HTTP 403. You can still browse <a class="underline font-semibold" target="_blank" rel="noopener" href="${isOL ? 'https://openlibrary.org' : 'https://www.gutenberg.org'}">the site directly ↗</a> and import any downloaded PDF into Nocturne.
+          </div>`;
+        }
+      };
+
+      $('btn-discover-search').onclick = runSearch;
+      $('discover-query').onkeydown = (e) => { if (e.key === 'Enter') runSearch(); };
+    }
+
+    async function importFromInternetArchive(iaId, title) {
+      showToast(`Checking PDF files for "${title}"...`, 3000);
+      try {
+        const metaResp = await fetch(`https://archive.org/metadata/${encodeURIComponent(iaId)}/files`);
+        if (!metaResp.ok) throw new Error('Metadata blocked');
+        const meta = await metaResp.json();
+        const pdfFile = (meta.result || []).find(f => /\.pdf$/i.test(f.name || ''));
+        if (!pdfFile) { showToast('No PDF found — opening Archive page'); window.open(`https://archive.org/details/${encodeURIComponent(iaId)}`, '_blank'); return; }
+        const dlUrl = `https://archive.org/download/${encodeURIComponent(iaId)}/${encodeURIComponent(pdfFile.name)}`;
+        const pdfResp = await fetch(dlUrl);
+        if (!pdfResp.ok) throw new Error('CORS or HTTP error');
+        const ab = await pdfResp.arrayBuffer();
+        await importPdfBuffer(ab, `${title}.pdf`, { forcedType: 'book' });
+        showToast(`Imported "${title}" to your library!`);
+        await refreshAllData();
+      } catch {
+        showToast('Direct download blocked by CORS — opening Archive page', 3500);
+        window.open(`https://archive.org/details/${encodeURIComponent(iaId)}`, '_blank');
+      }
+    }
+
+    function renderGlobalNotesFeed() {
+      const box = $('global-notes-container');
+      const entries = [];
+      state.books.forEach(b => {
+        if (b.pinnedNote) entries.push({ bookId: b.id, bookTitle: b.title, coverUrl: b.coverUrl, type: 'Pinned Memo', text: b.pinnedNote, page: b.lastPage || 1, percent: b.percent || 0, scrollRatio: b.lastScrollRatio || 0, ts: b.lastReadAt || b.addedAt || Date.now() });
+        (b.notes || []).forEach(n => entries.push({ bookId: b.id, bookTitle: b.title, coverUrl: b.coverUrl, type: n.kind === 'auto' ? 'Session Log' : 'Note', text: n.text, page: n.page, percent: n.percent, scrollRatio: n.scrollRatio || 0, ts: n.ts }));
+      });
+      entries.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      if (!entries.length) {
+        box.innerHTML = `<div class="rounded-3xl app-surface border border-dashed p-12 text-center text-xs app-muted">Your Memory Journal is empty. Read any PDF or pin a note to see it here.</div>`;
+        return;
+      }
+      box.innerHTML = entries.map(e => `
+        <div data-jump-book="${e.bookId}" data-jump-page="${e.page}" data-jump-ratio="${e.scrollRatio}" class="p-4 rounded-2xl app-surface border flex items-start gap-3.5 cursor-pointer hover:border-[var(--accent)]/50 transition">
+          <div class="w-10 aspect-[2/3] rounded-lg overflow-hidden app-surface-2 shrink-0">${e.coverUrl ? `<img src="${e.coverUrl}" class="w-full h-full object-cover" alt="" />` : ''}</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold truncate">${esc(e.bookTitle)}</span><span class="text-[11px] font-bold tabular-nums app-accent shrink-0">${fmtPct(e.percent)} · p.${e.page}</span></div>
+            <p class="text-xs mt-1 leading-relaxed">${esc(e.text)}</p>
+            <div class="flex items-center gap-2 text-[10px] app-muted mt-1.5"><span class="px-1.5 py-0.5 rounded bg-white/10 font-medium">${e.type}</span><span>${fmtClock(e.ts)}</span></div>
+          </div>
+        </div>`).join('');
+      box.querySelectorAll('[data-jump-book]').forEach(card => {
+        card.onclick = () => openBookReader(card.dataset.jumpBook, { page: Number(card.dataset.jumpPage) || 1, scrollRatio: Number(card.dataset.jumpRatio) || 0 });
+      });
+    }
+
+    /* -----------------------------------------------------------------
+     * J. IMPORT & SAMPLE SEEDING
+     * ----------------------------------------------------------------- */
+    async function seedDemoSamplesIfEmpty() {
+      const existing = await DB.getAll('books');
+      if (existing.length > 0) return;
+      try {
+        await importPdfBuffer(SampleGen.createManhwaSample(), 'Eclipse Chronicle — Ch. 01.pdf', { forcedType: 'manhwa', isSample: true });
+        await importPdfBuffer(SampleGen.createBookSample(), 'Meditations on Focus.pdf', { forcedType: 'book', isSample: true });
+      } catch {}
+    }
+
+    function hasPdfMagicHeader(buffer) {
+      return new TextDecoder('ascii').decode(new Uint8Array(buffer.slice(0, 1024))).includes('%PDF-');
+    }
+
+    async function handleFileImportList(files) {
+      const arr = Array.from(files || []);
+      if (!arr.length) return;
+      showToast(`Importing ${arr.length} file${arr.length > 1 ? 's' : ''}...`, 2000);
+      let imported = 0;
+      for (const file of arr) {
+        try {
+          const buf = await file.arrayBuffer();
+          if (!hasPdfMagicHeader(buf)) { showToast(`Skipped "${file.name}" (not a valid PDF)`); continue; }
+          await importPdfBuffer(buf, file.name);
+          imported++;
+        } catch { showToast(`Could not import "${file.name}"`); }
+      }
+      if (imported > 0) {
+        requestPersistentStorage();
+        showToast(`Imported ${imported} PDF${imported > 1 ? 's' : ''}`);
+        await refreshAllData();
+      }
+    }
+
+    async function importPdfBuffer(arrayBuffer, rawFileName, opts = {}) {
+      const id = uid('bk');
+      let pdfDoc = null, pageCount = 1, coverUrl = '', aspect = 1.45, encrypted = false;
+      try {
+        pdfDoc = await loadPdfDocument(arrayBuffer, () => { encrypted = true; throw new Error('PASSWORD_PROTECTED'); });
+        pageCount = pdfDoc.numPages || 1;
+        const thumb = await renderCoverThumbnail(pdfDoc);
+        coverUrl = thumb.dataUrl; aspect = thumb.aspect;
+      } catch (err) {
+        if (String(err?.message).includes('PASSWORD_PROTECTED')) encrypted = true;
+        else if (!opts.isSample) throw err;
+      } finally {
+        if (pdfDoc) { try { await pdfDoc.destroy(); } catch {} }
+      }
+      const detectedType = opts.forcedType || (aspect > 1.58 ? 'manhwa' : 'book');
+      const book = {
+        id,
+        title: rawFileName.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').trim() || 'Untitled PDF',
+        type: detectedType,
+        subcategory: '',
+        readingMode: detectedType, // manhwa | horizontal | book | manga
+        dualSpread: false,
+        pageFilter: 'original',
+        pageGap: detectedType === 'manhwa' ? 0 : 12,
+        zoom: 100,
+        brightness: 100,
+        pageCount,
+        fileSize: arrayBuffer.byteLength,
+        coverUrl,
+        defaultAspect: aspect,
+        lastPage: 1,
+        lastScrollRatio: 0,
+        percent: 0,
+        finished: false,
+        readingTimeSeconds: 0,
+        pinnedNote: '',
+        autoNote: encrypted ? 'Encrypted PDF — enter password when opening.' : '',
+        notes: [],
+        bookmarks: [],
+        addedAt: Date.now(),
+        lastReadAt: 0
+      };
+      await DB.saveFile(id, arrayBuffer);
+      await DB.put('books', book);
+      return book;
+    }
+
+    /* -----------------------------------------------------------------
+     * K. READER ENGINE (Vertical, Horizontal, Paged L->R, R->L, Spread)
+     * ----------------------------------------------------------------- */
+    async function openBookReader(bookId, jumpOverride = null) {
+      const book = state.books.find(b => b.id === bookId);
+      if (!book) return;
+      await closeReader(false);
+      const mySession = ++state.readerSessionId;
+      state.readerOpen = true;
+      state.book = { ...book, notes: [...(book.notes || [])], bookmarks: [...(book.bookmarks || [])] };
+      state.pdfOutlineCache = null;
+      state.isRestoring = true;
+      state.hudVisible = true;
+
+      el.libView.classList.add('hidden');
+      el.readerView.classList.remove('hidden');
+      el.loading.classList.remove('hidden');
+      el.loadingText.textContent = `Opening "${book.title}"...`;
+      el.stripContainer.classList.add('hidden');
+      el.hstripContainer.classList.add('hidden');
+      el.pagedContainer.classList.add('hidden');
+      el.resumeBanner.classList.add('hidden');
+      setHudVisible(true);
+      applyReaderVisualSettings();
+
+      try {
+        const buffer = await DB.getFileBuffer(book.id);
+        if (mySession !== state.readerSessionId) return;
+        if (!buffer) { showToast('PDF file data missing from offline storage.'); await closeReader(true); return; }
+        const pdfDoc = await loadPdfDocument(buffer, (updatePwd, wrong) => {
+          promptPasswordModal(wrong, (pwd) => { if (pwd === null) closeReader(true); else updatePwd(pwd); });
+        });
+        if (mySession !== state.readerSessionId) { try { await pdfDoc.destroy(); } catch {} return; }
+        state.pdfDoc = pdfDoc;
+        state.totalPages = pdfDoc.numPages;
+        state.book.pageCount = pdfDoc.numPages;
+        const p1 = await pdfDoc.getPage(1);
+        const vp1 = p1.getViewport({ scale: 1 });
+        state.pageRatios = new Array(state.totalPages + 1).fill(vp1.height / Math.max(1, vp1.width));
+
+        const targetPage = clamp(jumpOverride ? jumpOverride.page : (state.book.lastPage || 1), 1, state.totalPages);
+        const targetRatio = clamp(jumpOverride ? (jumpOverride.scrollRatio || 0) : (state.book.lastScrollRatio || 0), 0, 0.99);
+        const wasReadBefore = !jumpOverride && ((state.book.percent || 0) > 0.3 || (state.book.lastPage || 1) > 1);
+
+        el.scrubber.min = '1';
+        el.scrubber.max = String(state.totalPages);
+        el.readerTitle.textContent = state.book.title;
+        el.readerModeBadge.textContent = MODE_LABELS[state.book.readingMode] || 'PDF';
+
+        const mode = state.book.readingMode || 'book';
+        if (mode === 'manhwa') await mountStripMode(targetPage, targetRatio, mySession);
+        else if (mode === 'horizontal') await mountHorizontalStripMode(targetPage, targetRatio, mySession);
+        else await mountPagedMode(targetPage, mySession);
+
+        el.loading.classList.add('hidden');
+        state.sessionStartTs = Date.now();
+        state.sessionStartPct = state.book.percent || 0;
+        startSessionTimer();
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            state.isRestoring = false;
+            updateReaderReadouts();
+            if (wasReadBefore) showResumeBanner(state.book.percent, targetPage);
+          });
+        });
+      } catch (err) {
+        if (mySession !== state.readerSessionId) return;
+        showToast('Failed to open PDF: ' + (err?.message || 'Unknown error'), 3500);
+        await closeReader(true);
+      }
+    }
+
+    function applyReaderVisualSettings() {
+      if (!state.book) return;
+      const root = document.documentElement.style;
+      root.setProperty('--page-filter', FILTER_CSS[state.book.pageFilter] || 'none');
+      root.setProperty('--page-brightness', String((state.book.brightness || 100) / 100));
+      el.quickFilterLbl.textContent = FILTER_LABELS[state.book.pageFilter] || 'Original';
+      el.focusGuide.classList.toggle('hidden', !prefs.focusGuide);
+      el.edgeMiniPill.classList.toggle('hidden', !prefs.showMiniPill || state.hudVisible);
+      $('disp-zoom-slider').value = String(state.book.zoom || 100);
+      $('disp-zoom-val').textContent = `${state.book.zoom || 100}%`;
+      $('disp-bright-slider').value = String(state.book.brightness || 100);
+      $('disp-bright-val').textContent = `${state.book.brightness || 100}%`;
+      $('toggle-spread').checked = Boolean(state.book.dualSpread);
+      $('toggle-mini-pill').checked = Boolean(prefs.showMiniPill);
+      $('toggle-focus-guide').checked = Boolean(prefs.focusGuide);
+      const isPaged = state.book.readingMode === 'book' || state.book.readingMode === 'manga';
+      $('spread-control-block').classList.toggle('hidden', !isPaged);
+      $('gap-control-block').classList.toggle('hidden', state.book.readingMode !== 'manhwa' && state.book.readingMode !== 'horizontal');
+
+      document.querySelectorAll('#mode-picker button').forEach(b => {
+        const active = b.dataset.mode === state.book.readingMode;
+        b.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+        b.classList.toggle('app-accent-soft', active);
+      });
+      document.querySelectorAll('#filter-picker button').forEach(b => {
+        const active = b.dataset.filter === state.book.pageFilter;
+        b.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+        b.classList.toggle('app-accent-soft', active);
+      });
+      document.querySelectorAll('#gap-picker button').forEach(b => {
+        const active = Number(b.dataset.gap) === (state.book.pageGap ?? 0);
+        b.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+        b.classList.toggle('app-accent-soft', active);
+      });
+    }
+
+    function getStripWidthPx() {
+      const vw = el.viewport.clientWidth || window.innerWidth;
+      const baseMax = Math.min(vw, 760);
+      return Math.round(baseMax * (clamp(state.book?.zoom || 100, 50, 180) / 100));
+    }
+
+    function updateStripHorizontalOverflow() {
+      const w = getStripWidthPx();
+      el.viewport.style.overflowX = w > (el.viewport.clientWidth || window.innerWidth) + 2 ? 'auto' : 'hidden';
+      el.viewport.style.overflowY = 'auto';
+      el.stripContainer.style.width = `${w}px`;
+      el.stripContainer.style.gap = `${state.book?.pageGap ?? 0}px`;
+      state.stripSlots.forEach((slot, idx) => {
+        if (!slot) return;
+        slot.style.width = `${w}px`;
+        slot.style.height = `${Math.round(w * (state.pageRatios[idx] || 1.45))}px`;
+      });
+    }
+
+    async function mountStripMode(targetPage, targetRatio, mySession) {
+      clearRenderedPages();
+      el.hstripContainer.classList.add('hidden');
+      el.pagedContainer.classList.add('hidden');
+      el.stripContainer.classList.remove('hidden');
+      el.stripContainer.innerHTML = '';
+      state.stripSlots = new Array(state.totalPages + 1).fill(null);
+      const w = getStripWidthPx();
+      const frag = document.createDocumentFragment();
+      for (let p = 1; p <= state.totalPages; p++) {
+        const slot = document.createElement('div');
+        slot.dataset.page = String(p);
+        slot.className = 'relative shrink-0 overflow-hidden bg-white/[0.03] flex items-center justify-center';
+        slot.style.width = `${w}px`;
+        slot.style.height = `${Math.round(w * (state.pageRatios[p] || 1.45))}px`;
+        slot.innerHTML = `<span class="text-[11px] app-muted tabular-nums slot-skeleton">${p}</span>`;
+        state.stripSlots[p] = slot;
+        frag.appendChild(slot);
+      }
+      el.stripContainer.appendChild(frag);
+      updateStripHorizontalOverflow();
+      scrollStripToPage(targetPage, targetRatio, false);
+      await ensureVisibleStripPages(true);
+    }
+
+    async function mountHorizontalStripMode(targetPage, targetRatio, mySession) {
+      clearRenderedPages();
+      el.stripContainer.classList.add('hidden');
+      el.pagedContainer.classList.add('hidden');
+      el.hstripContainer.classList.remove('hidden');
+      el.viewport.style.overflowX = 'auto';
+      el.viewport.style.overflowY = 'hidden';
+      el.hstripContainer.style.gap = `${state.book?.pageGap ?? 12}px`;
+      el.hstripContainer.innerHTML = '';
+      const vh = Math.max(300, (el.viewport.clientHeight || window.innerHeight) - 32);
+      const frag = document.createDocumentFragment();
+      for (let p = 1; p <= state.totalPages; p++) {
+        const ratio = state.pageRatios[p] || 1.45;
+        const w = Math.round(vh / Math.max(0.4, ratio));
+        const slot = document.createElement('div');
+        slot.dataset.page = String(p);
+        slot.className = 'relative shrink-0 overflow-hidden bg-white/[0.03] flex items-center justify-center';
+        slot.style.width = `${w}px`;
+        slot.style.height = `${vh}px`;
+        slot.innerHTML = `<span class="text-[11px] app-muted tabular-nums slot-skeleton">${p}</span>`;
+        state.stripSlots[p] = slot;
+        frag.appendChild(slot);
+      }
+      el.hstripContainer.appendChild(frag);
+      const slot = state.stripSlots[clamp(targetPage, 1, state.totalPages)];
+      if (slot) el.viewport.scrollTo({ left: slot.offsetLeft, behavior: 'auto' });
+      await renderStripPageCanvas(targetPage, true);
+      for (let p = Math.max(1, targetPage - 1); p <= Math.min(state.totalPages, targetPage + 1); p++) renderStripPageCanvas(p, true);
+    }
+
+    function scrollStripToPage(pageNum, subRatio = 0, smooth = false) {
+      const slot = state.stripSlots[clamp(pageNum, 1, state.totalPages)];
+      if (!slot) return;
+      if (state.book?.readingMode === 'horizontal') {
+        el.viewport.scrollTo({ left: Math.max(0, slot.offsetLeft), behavior: smooth ? 'smooth' : 'auto' });
+      } else {
+        el.viewport.scrollTo({ top: Math.max(0, slot.offsetTop + slot.offsetHeight * clamp(subRatio, 0, 0.98)), behavior: smooth ? 'smooth' : 'auto' });
+      }
+    }
+
+    function computeStripReadingPosition() {
+      if (state.book?.readingMode === 'horizontal') {
+        const maxS = Math.max(0, el.viewport.scrollWidth - el.viewport.clientWidth);
+        const pct = maxS > 2 ? clamp((el.viewport.scrollLeft / maxS) * 100, 0, 100) : 100;
+        const probe = el.viewport.scrollLeft + el.viewport.clientWidth * 0.4;
+        let cur = 1;
+        for (let p = 1; p <= state.totalPages; p++) {
+          const s = state.stripSlots[p];
+          if (s && probe >= s.offsetLeft) cur = p;
+        }
+        return { page: cur, scrollRatio: 0, percent: pct };
+      }
+      const scrollTop = el.viewport.scrollTop;
+      const vh = el.viewport.clientHeight || 1;
+      const maxScroll = Math.max(0, el.viewport.scrollHeight - vh);
+      const pct = maxScroll > 2 ? clamp((scrollTop / maxScroll) * 100, 0, 100) : 100;
+      const probeY = scrollTop + vh * 0.25;
+      let curPage = 1, subRatio = 0;
+      for (let p = 1; p <= state.totalPages; p++) {
+        const slot = state.stripSlots[p];
+        if (!slot) continue;
+        const start = slot.offsetTop, end = start + slot.offsetHeight;
+        if (probeY >= start && probeY <= end + (state.book?.pageGap || 0)) {
+          curPage = p;
+          subRatio = clamp((scrollTop - start) / Math.max(1, slot.offsetHeight), 0, 0.98);
+          break;
+        }
+        if (start > probeY) break;
+        curPage = p;
+      }
+      return { page: curPage, scrollRatio: subRatio, percent: pct };
+    }
+
+    async function ensureVisibleStripPages(awaitCenter = false) {
+      if (!state.pdfDoc || (state.book?.readingMode !== 'manhwa' && state.book?.readingMode !== 'horizontal')) return;
+      const isHoriz = state.book.readingMode === 'horizontal';
+      const pos = computeStripReadingPosition();
+      const needed = new Set();
+      for (let p = Math.max(1, pos.page - RENDER_BUFFER_PAGES); p <= Math.min(state.totalPages, pos.page + RENDER_BUFFER_PAGES); p++) needed.add(p);
+      const list = Array.from(needed).sort((a, b) => Math.abs(a - pos.page) - Math.abs(b - pos.page));
+      if (awaitCenter && list.length) await renderStripPageCanvas(list[0], isHoriz);
+      for (const p of list) renderStripPageCanvas(p, isHoriz);
+
+      if (state.liveCanvases.size > MAX_LIVE_CANVASES) {
+        const entries = Array.from(state.liveCanvases.entries()).filter(([p]) => !needed.has(p)).sort((a, b) => a[1].lastUsed - b[1].lastUsed);
+        for (const [p, entry] of entries) {
+          if (state.liveCanvases.size <= MAX_LIVE_CANVASES) break;
+          cancelPageTask(p);
+          releaseCanvas(entry.canvas);
+          entry.canvas.remove();
+          state.liveCanvases.delete(p);
+          const slot = state.stripSlots[p];
+          if (slot && !slot.querySelector('span')) slot.innerHTML = `<span class="text-[11px] app-muted tabular-nums slot-skeleton">${p}</span>`;
+        }
+      }
+    }
+
+    async function renderStripPageCanvas(pageNum, isHoriz = false) {
+      const mySession = state.readerSessionId;
+      const slot = state.stripSlots[pageNum];
+      if (!slot || !state.pdfDoc || state.renderTasks.has(pageNum)) return;
+      const cssW = isHoriz ? slot.offsetWidth || 400 : getStripWidthPx();
+      const existing = state.liveCanvases.get(pageNum);
+      if (existing && existing.renderedWidth === cssW) { existing.lastUsed = Date.now(); return; }
+      try {
+        const page = await state.pdfDoc.getPage(pageNum);
+        if (mySession !== state.readerSessionId) return;
+        const vp1 = page.getViewport({ scale: 1 });
+        const scale = computeSafeScale(vp1, cssW);
+        const vp = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(vp.width));
+        canvas.height = Math.max(1, Math.round(vp.height));
+        canvas.className = 'w-full h-full block pdf-canvas-filter';
+        const ctx = canvas.getContext('2d', { alpha: false });
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const task = page.render({ canvasContext: ctx, viewport: vp });
+        state.renderTasks.set(pageNum, task);
+        await task.promise;
+        state.renderTasks.delete(pageNum);
+        if (mySession !== state.readerSessionId) { releaseCanvas(canvas); return; }
+        const old = state.liveCanvases.get(pageNum);
+        if (old) { releaseCanvas(old.canvas); old.canvas.remove(); }
+        slot.innerHTML = '';
+        slot.appendChild(canvas);
+        state.liveCanvases.set(pageNum, { canvas, renderedWidth: cssW, lastUsed: Date.now() });
+      } catch { state.renderTasks.delete(pageNum); }
+    }
+
+    async function mountPagedMode(targetPage, mySession) {
+      clearRenderedPages();
+      el.stripContainer.classList.add('hidden');
+      el.hstripContainer.classList.add('hidden');
+      el.pagedContainer.classList.remove('hidden');
+      el.viewport.scrollTop = 0;
+      el.viewport.style.overflowY = 'auto';
+      el.viewport.style.overflowX = 'hidden';
+      state.book.lastPage = clamp(targetPage, 1, state.totalPages);
+      await renderSingleBookPage(state.book.lastPage, null, mySession);
+    }
+
+    async function renderSingleBookPage(pageNum, turnDir = null, mySession = state.readerSessionId) {
+      if (!state.pdfDoc) return;
+      cancelPageTask(0);
+      state.book.lastPage = clamp(pageNum, 1, state.totalPages);
+      const isSpread = Boolean(state.book.dualSpread) && window.innerWidth >= 768 && state.book.lastPage < state.totalPages;
+      const pagesToDraw = isSpread
+        ? (state.book.readingMode === 'manga' ? [state.book.lastPage + 1, state.book.lastPage] : [state.book.lastPage, state.book.lastPage + 1])
+        : [state.book.lastPage];
+
+      const availW = Math.max(200, (el.viewport.clientWidth || window.innerWidth) - (isSpread ? 48 : 24));
+      const availH = Math.max(240, (el.viewport.clientHeight || window.innerHeight) - 36);
+      const perPageW = isSpread ? (availW - 8) / 2 : availW;
+      const zoom = clamp(state.book.zoom || 100, 50, 180) / 100;
+
+      const frag = document.createDocumentFragment();
+      for (const pNum of pagesToDraw) {
+        const page = await state.pdfDoc.getPage(pNum);
+        if (mySession !== state.readerSessionId) return;
+        const vp1 = page.getViewport({ scale: 1 });
+        const fitScale = Math.min(perPageW / vp1.width, availH / vp1.height);
+        const cssW = Math.round(vp1.width * fitScale * zoom);
+        const cssH = Math.round(vp1.height * fitScale * zoom);
+        const scale = computeSafeScale(vp1, cssW);
+        const vp = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(vp.width));
+        canvas.height = Math.max(1, Math.round(vp.height));
+        canvas.style.width = `${cssW}px`;
+        canvas.style.height = `${cssH}px`;
+        canvas.className = `block rounded-lg shadow-2xl pdf-canvas-filter ${turnDir === 'next' ? 'anim-page-next' : turnDir === 'prev' ? 'anim-page-prev' : ''}`;
+        const ctx = canvas.getContext('2d', { alpha: false });
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        frag.appendChild(canvas);
+      }
+
+      el.pagedSlot.querySelectorAll('canvas').forEach(releaseCanvas);
+      el.pagedSlot.innerHTML = '';
+      el.pagedSlot.appendChild(frag);
+      el.viewport.scrollTop = 0;
+
+      state.book.percent = state.totalPages <= 1 ? 100 : clamp(((state.book.lastPage - 1) / (state.totalPages - 1)) * 100, 0, 100);
+      if (state.book.lastPage >= state.totalPages) state.book.finished = true;
+      updateReaderReadouts();
+      scheduleProgressSave();
+    }
+
+    function goToPage(pageNum, subRatio = 0, turnDir = null) {
+      if (!state.book || !state.pdfDoc) return;
+      const target = clamp(pageNum, 1, state.totalPages);
+      if (state.book.readingMode === 'manhwa' || state.book.readingMode === 'horizontal') scrollStripToPage(target, subRatio, true);
+      else renderSingleBookPage(target, turnDir || (target > state.book.lastPage ? 'next' : 'prev'));
+    }
+
+    function stepPage(delta) {
+      if (!state.book) return;
+      const step = (state.book.dualSpread && window.innerWidth >= 768 && (state.book.readingMode === 'book' || state.book.readingMode === 'manga')) ? delta * 2 : delta;
+      const next = state.book.lastPage + step;
+      if (next < 1) { goToPage(1); return; }
+      if (next > state.totalPages) {
+        state.book.finished = true; state.book.percent = 100;
+        scheduleProgressSave(true); showToast('Finished reading — 100%!'); return;
+      }
+      goToPage(next, 0, delta > 0 ? 'next' : 'prev');
+    }
+
+    function cancelPageTask(key) {
+      const task = state.renderTasks.get(key);
+      if (task) { try { task.cancel(); } catch {} state.renderTasks.delete(key); }
+    }
+    function clearRenderedPages() {
+      for (const k of Array.from(state.renderTasks.keys())) cancelPageTask(k);
+      for (const e of state.liveCanvases.values()) releaseCanvas(e.canvas);
+      state.liveCanvases.clear();
+      el.pagedSlot.querySelectorAll('canvas').forEach(releaseCanvas);
+      el.pagedSlot.innerHTML = '';
+      el.stripContainer.innerHTML = '';
+      el.hstripContainer.innerHTML = '';
+      state.stripSlots = [];
+    }
+
+    async function closeReader(returnToLibrary = true) {
+      stopAutoScroll();
+      stopSessionTimer();
+      clearTimeout(state.saveTimerId);
+      el.resumeBanner.classList.add('hidden');
+      if (state.book && state.pdfDoc && !state.isRestoring) await commitSessionMemoryLog();
+      if (state.thumbObserver) { state.thumbObserver.disconnect(); state.thumbObserver = null; }
+      clearRenderedPages();
+      if (state.pdfDoc) { try { await state.pdfDoc.destroy(); } catch {} state.pdfDoc = null; }
+      state.readerOpen = false; state.book = null;
+      if (returnToLibrary) {
+        el.readerView.classList.add('hidden');
+        el.libView.classList.remove('hidden');
+        await refreshAllData();
+      }
+    }
+
+    function updateReaderReadouts() {
+      if (!state.book) return;
+      const pct = clamp(state.book.percent || 0, 0, 100);
+      const pg = clamp(state.book.lastPage || 1, 1, state.totalPages || 1);
+      el.readerHudPct.textContent = fmtPct(pct);
+      el.scrubberPctLbl.textContent = fmtPct(pct);
+      el.scrubberPageLbl.textContent = `Page ${pg} of ${state.totalPages}`;
+      el.scrubber.value = String(pg);
+      el.scrubberFill.style.width = `${state.totalPages <= 1 ? 100 : ((pg - 1) / (state.totalPages - 1)) * 100}%`;
+      el.edgeFill.style.width = `${pct}%`;
+      el.edgeMiniPill.textContent = `${fmtPct(pct)} · ${pg}/${state.totalPages}`;
+      const bookmarked = (state.book.bookmarks || []).some(bm => bm.page === pg);
+      el.bookmarkIcon.setAttribute('fill', bookmarked ? 'var(--accent)' : 'none');
+      el.bookmarkIcon.setAttribute('stroke', bookmarked ? 'var(--accent)' : 'currentColor');
+      el.notesDot.classList.toggle('hidden', !(state.book.pinnedNote || (state.book.notes || []).length));
+    }
+
+    function scheduleProgressSave(immediate = false) {
+      if (!state.book || state.isRestoring) return;
+      clearTimeout(state.saveTimerId);
+      if (immediate) persistBookMeta();
+      else state.saveTimerId = setTimeout(persistBookMeta, 380);
+    }
+    async function persistBookMeta() {
+      if (!state.book) return;
+      state.book.lastReadAt = Date.now();
+      state.book.autoNote = `Left at ${fmtPct(state.book.percent)} · p.${state.book.lastPage}/${state.totalPages} · ${fmtRelTime(state.book.lastReadAt)}`;
+      await DB.put('books', state.book);
+      const idx = state.books.findIndex(b => b.id === state.book.id);
+      if (idx >= 0) state.books[idx] = { ...state.book };
+    }
+    async function commitSessionMemoryLog() {
+      if (!state.book) return;
+      const elapsedSec = Math.round((Date.now() - state.sessionStartTs) / 1000);
+      if (elapsedSec >= 12) {
+        state.book.notes = [{
+          id: uid('nt'), kind: 'auto', page: state.book.lastPage || 1,
+          scrollRatio: state.book.lastScrollRatio || 0, percent: state.book.percent || 0,
+          text: `Read to ${fmtPct(state.book.percent)} (p.${state.book.lastPage}/${state.totalPages}) · ${fmtDuration(elapsedSec)} session`,
+          ts: Date.now()
+        }, ...(state.book.notes || [])].slice(0, 60);
+      }
+      await persistBookMeta();
+    }
+
+    function startSessionTimer() {
+      stopSessionTimer();
+      let sec = 0; el.readerSessionTime.textContent = '0m';
+      state.sessionTimerId = setInterval(() => {
+        if (!state.readerOpen || !state.book || document.hidden) return;
+        sec += 15; state.book.readingTimeSeconds = (state.book.readingTimeSeconds || 0) + 15;
+        el.readerSessionTime.textContent = fmtDuration(sec);
+        scheduleProgressSave(true);
+      }, 15000);
+    }
+    function stopSessionTimer() { clearInterval(state.sessionTimerId); state.sessionTimerId = null; }
+
+    function showResumeBanner(pct, page) {
+      el.resumeBannerText.textContent = `Resumed at ${fmtPct(pct)} · p.${page}`;
+      el.resumeBanner.classList.remove('hidden');
+      clearTimeout(el.resumeBanner._tid);
+      el.resumeBanner._tid = setTimeout(() => el.resumeBanner.classList.add('hidden'), 4200);
+    }
+
+    function toggleBookmarkCurrentPage() {
+      if (!state.book) return;
+      const pg = state.book.lastPage || 1;
+      const bms = state.book.bookmarks || [];
+      const idx = bms.findIndex(x => x.page === pg);
+      if (idx >= 0) { bms.splice(idx, 1); showToast(`Removed bookmark · p.${pg}`); }
+      else { bms.unshift({ page: pg, scrollRatio: state.book.lastScrollRatio || 0, percent: state.book.percent || 0, ts: Date.now() }); showToast(`Bookmarked page ${pg}`); }
+      state.book.bookmarks = bms;
+      updateReaderReadouts();
+      scheduleProgressSave(true);
+    }
+
+    /* -----------------------------------------------------------------
+     * L. AUTO-SCROLL & WAKE LOCK
+     * ----------------------------------------------------------------- */
+    async function requestWakeLock() {
+      try { if ('wakeLock' in navigator) state.wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+    }
+    function releaseWakeLock() {
+      try { if (state.wakeLock) { state.wakeLock.release(); state.wakeLock = null; } } catch {}
+    }
+    function toggleAutoScrollPill() {
+      if (!state.book || state.book.readingMode !== 'manhwa') { showToast('Switch to Vertical Strip mode for Auto-Scroll'); return; }
+      state.autoScrollOpen = !state.autoScrollOpen;
+      el.asPill.classList.toggle('hidden', !state.autoScrollOpen);
+      if (state.autoScrollOpen) startAutoScroll(); else stopAutoScroll();
+    }
+    function startAutoScroll() {
+      if (state.autoScrollRunning) return;
+      state.autoScrollRunning = true;
+      state.autoScrollLastTs = performance.now();
+      requestWakeLock();
+      el.asIcon.innerHTML = `<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>`;
+      const step = (now) => {
+        if (!state.autoScrollRunning || !state.readerOpen) return;
+        const dt = Math.min(50, Math.max(0, now - state.autoScrollLastTs));
+        state.autoScrollLastTs = now;
+        el.viewport.scrollTop += ((58 * state.autoScrollSpeed) * dt) / 1000;
+        if (el.viewport.scrollTop >= el.viewport.scrollHeight - el.viewport.clientHeight - 2) { stopAutoScroll(); showToast('Reached the end — 100%!'); return; }
+        state.autoScrollRaf = requestAnimationFrame(step);
+      };
+      state.autoScrollRaf = requestAnimationFrame(step);
+    }
+    function stopAutoScroll() {
+      state.autoScrollRunning = false;
+      releaseWakeLock();
+      if (state.autoScrollRaf) cancelAnimationFrame(state.autoScrollRaf);
+      state.autoScrollRaf = null;
+      el.asIcon.innerHTML = `<path d="M7 4l13 8-13 8z"/>`;
+    }
+
+    /* -----------------------------------------------------------------
+     * M. HUD, DRAWERS, MODALS & BACKUP v2
+     * ----------------------------------------------------------------- */
+    function setHudVisible(v) {
+      state.hudVisible = v;
+      el.topHud.style.transform = v ? 'translateY(0)' : 'translateY(-110%)';
+      el.topHud.style.opacity = v ? '1' : '0';
+      el.topHud.style.pointerEvents = v ? 'auto' : 'none';
+      el.bottomHud.style.transform = v ? 'translateY(0)' : 'translateY(110%)';
+      el.bottomHud.style.opacity = v ? '1' : '0';
+      el.bottomHud.style.pointerEvents = v ? 'auto' : 'none';
+      el.edgeMiniPill.classList.toggle('hidden', !prefs.showMiniPill || v);
+    }
+    function openDrawer(id) {
+      if (id === 'drawer-display') $('reader-only-settings').classList.toggle('hidden', !state.readerOpen);
+      $(id).classList.remove('hidden');
+      if (id === 'drawer-notes') renderNotesDrawer();
+      if (id === 'drawer-pages') renderPagesDrawer();
+    }
+    function closeOverlay(id) {
+      $(id).classList.add('hidden');
+      if (id === 'drawer-pages' && state.thumbObserver) state.thumbObserver.disconnect();
+    }
+
+    function renderNotesDrawer() {
+      if (!state.book) return;
+      $('notes-drawer-sub').textContent = state.book.title;
+      $('mem-card-pct').textContent = fmtPct(state.book.percent);
+      $('mem-card-bar').style.width = `${clamp(state.book.percent || 0, 0, 100)}%`;
+      $('mem-card-summary').textContent = `Page ${state.book.lastPage || 1} of ${state.totalPages} · ${fmtDuration(state.book.readingTimeSeconds)} read`;
+      $('quick-memory-input').value = state.book.pinnedNote || '';
+      $('ntab-notes').className = `flex-1 py-1.5 rounded-lg font-semibold transition ${state.notesTab === 'notes' ? 'app-accent-bg' : 'app-muted'}`;
+      $('ntab-bookmarks').className = `flex-1 py-1.5 rounded-lg font-semibold transition ${state.notesTab === 'bookmarks' ? 'app-accent-bg' : 'app-muted'}`;
+      const box = $('notes-list-container');
+      if (state.notesTab === 'bookmarks') {
+        const bms = state.book.bookmarks || [];
+        box.innerHTML = bms.length ? bms.map((bm, i) => `
+          <div class="p-3 rounded-xl app-surface-2 border flex items-center justify-between text-xs">
+            <button data-bm-jump="${i}" class="flex-1 text-left font-semibold">Page ${bm.page} <span class="app-accent">· ${fmtPct(bm.percent)}</span></button>
+            <button data-bm-del="${i}" class="app-muted hover:text-red-400">✕</button>
+          </div>`).join('') : `<p class="text-xs app-muted text-center py-6">No bookmarks yet.</p>`;
+        box.querySelectorAll('[data-bm-jump]').forEach(btn => btn.onclick = () => { const bm = bms[Number(btn.dataset.bmJump)]; goToPage(bm.page, bm.scrollRatio || 0); closeOverlay('drawer-notes'); });
+        box.querySelectorAll('[data-bm-del]').forEach(btn => btn.onclick = () => { state.book.bookmarks.splice(Number(btn.dataset.bmDel), 1); scheduleProgressSave(true); updateReaderReadouts(); renderNotesDrawer(); });
+        return;
+      }
+      const notes = state.book.notes || [];
+      box.innerHTML = notes.length ? notes.map((n, i) => `
+        <div class="p-3 rounded-xl app-surface-2 border text-xs space-y-1">
+          <div class="flex justify-between"><button data-nt-jump="${i}" class="font-semibold app-accent">${fmtPct(n.percent)} · p.${n.page}</button><button data-nt-del="${i}" class="app-muted hover:text-red-400">✕</button></div>
+          <p>${esc(n.text)}</p>
+        </div>`).join('') : `<p class="text-xs app-muted text-center py-6">No notes yet.</p>`;
+      box.querySelectorAll('[data-nt-jump]').forEach(btn => btn.onclick = () => { const n = notes[Number(btn.dataset.ntJump)]; goToPage(n.page, n.scrollRatio || 0); closeOverlay('drawer-notes'); });
+      box.querySelectorAll('[data-nt-del]').forEach(btn => btn.onclick = () => { state.book.notes.splice(Number(btn.dataset.ntDel), 1); scheduleProgressSave(true); updateReaderReadouts(); renderNotesDrawer(); });
+    }
+
+    async function renderPagesDrawer() {
+      if (!state.book || !state.pdfDoc) return;
+      $('ptab-thumbs').className = `flex-1 py-1.5 rounded-lg font-semibold transition ${state.pagesTab === 'thumbs' ? 'app-accent-bg' : 'app-muted'}`;
+      $('ptab-outline').className = `flex-1 py-1.5 rounded-lg font-semibold transition ${state.pagesTab === 'outline' ? 'app-accent-bg' : 'app-muted'}`;
+      const body = $('pages-drawer-body');
+      if (state.thumbObserver) state.thumbObserver.disconnect();
+      if (state.pagesTab === 'outline') {
+        const outline = (await state.pdfDoc.getOutline().catch(() => [])) || [];
+        body.innerHTML = outline.length ? outline.map((it, i) => `<button data-out-idx="${i}" class="w-full text-left py-2.5 px-3 rounded-xl hover:bg-white/5 text-xs truncate">${esc(it.title)}</button>`).join('') : `<p class="text-xs app-muted p-6 text-center">No Table of Contents in this PDF.</p>`;
+        return;
+      }
+      body.innerHTML = `<div class="grid grid-cols-3 gap-2.5">${Array.from({ length: state.totalPages }, (_, i) => {
+        const p = i + 1;
+        return `<button data-thumb-page="${p}" class="flex flex-col items-center gap-1"><div class="w-full aspect-[2/3] rounded-xl overflow-hidden app-surface-2 border flex items-center justify-center ${p === state.book.lastPage ? 'ring-2 ring-[var(--accent)]' : ''}"><span class="text-[11px] app-muted">${p}</span></div></button>`;
+      }).join('')}</div>`;
+      body.querySelectorAll('[data-thumb-page]').forEach(btn => btn.onclick = () => { goToPage(Number(btn.dataset.thumbPage)); closeOverlay('drawer-pages'); });
+    }
+
+    function openBookInfoModal(bookId) {
+      const b = state.books.find(x => x.id === bookId);
+      if (!b) return;
+      state.infoModalBookId = b.id;
+      $('info-modal-title').textContent = b.title;
+      $('info-title-input').value = b.title;
+      $('info-note-input').value = b.pinnedNote || '';
+      $('info-progress-text').textContent = `${fmtPct(b.percent)} (p.${b.lastPage || 1}/${b.pageCount || '?'})`;
+      $('info-time-text').textContent = fmtDuration(b.readingTimeSeconds);
+      $('info-size-text').textContent = fmtBytes(b.fileSize);
+      $('btn-info-toggle-done').textContent = b.finished ? 'Mark Unfinished' : 'Mark Finished';
+      const subSel = $('info-subcat-select');
+      subSel.innerHTML = `<option value="">None</option>` + state.subcategories.map(s => `<option value="${esc(s.name)}" ${b.subcategory === s.name ? 'selected' : ''}>${esc(s.name)} (${s.parent})</option>`).join('');
+      const setType = (t) => document.querySelectorAll('#info-type-picker button').forEach(btn => {
+        const active = btn.dataset.type === t;
+        btn.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+        btn.classList.toggle('app-accent-soft', active);
+        btn.dataset.selected = active ? '1' : '';
+      });
+      setType(b.type || 'book');
+      document.querySelectorAll('#info-type-picker button').forEach(btn => btn.onclick = () => setType(btn.dataset.type));
+      $('modal-book-info').classList.remove('hidden');
+    }
+
+    function promptPasswordModal(isWrong, cb) {
+      const modal = $('modal-password'), input = $('pwd-input');
+      $('pwd-error').textContent = isWrong ? 'Incorrect password — try again.' : 'Enter PDF password to unlock.';
+      input.value = ''; modal.classList.remove('hidden');
+      const done = (val) => { modal.classList.add('hidden'); cb(val); };
+      $('btn-pwd-submit').onclick = () => done(input.value);
+      $('btn-pwd-cancel').onclick = () => done(null);
+    }
+
+    function openQuickJump() {
+      $('modal-quickjump').classList.remove('hidden');
+      $('quickjump-input').value = '';
+      renderQuickJump('');
+      setTimeout(() => $('quickjump-input').focus(), 40);
+    }
+    function renderQuickJump(q) {
+      const term = q.trim().toLowerCase();
+      const items = [
+        ...state.books.filter(b => !term || b.title.toLowerCase().includes(term)).map(b => ({ label: b.title, meta: `Book · ${fmtPct(b.percent)}`, action: () => openBookReader(b.id) })),
+        ...state.playlists.filter(p => !term || p.name.toLowerCase().includes(term)).map(p => ({ label: p.name, meta: 'Playlist', action: () => switchNavView('playlists') })),
+        { label: 'Go to Library', meta: 'View', action: () => switchNavView('library') },
+        { label: 'Go to Playlists', meta: 'View', action: () => switchNavView('playlists') },
+        { label: 'Go to Discover', meta: 'View', action: () => switchNavView('discover') }
+      ].filter(x => !term || x.label.toLowerCase().includes(term));
+      $('quickjump-results').innerHTML = items.map((it, i) => `<button data-qj="${i}" class="w-full p-2.5 rounded-xl hover:bg-white/5 flex justify-between items-center text-left"><span class="font-medium truncate">${esc(it.label)}</span><span class="text-[10px] app-muted shrink-0">${it.meta}</span></button>`).join('');
+      $('quickjump-results').querySelectorAll('[data-qj]').forEach(btn => btn.onclick = () => { closeOverlay('modal-quickjump'); items[Number(btn.dataset.qj)].action(); });
+    }
+
+    function exportBackupJsonV2() {
+      const payload = {
+        app: 'NocturneReader', version: 2, exportedAt: new Date().toISOString(),
+        prefs, playlists: state.playlists, subcategories: state.subcategories,
+        books: state.books.map(b => ({
+          id: b.id, title: b.title, type: b.type, subcategory: b.subcategory, readingMode: b.readingMode,
+          lastPage: b.lastPage, lastScrollRatio: b.lastScrollRatio, percent: b.percent, finished: b.finished,
+          readingTimeSeconds: b.readingTimeSeconds, pinnedNote: b.pinnedNote, notes: b.notes, bookmarks: b.bookmarks, lastReadAt: b.lastReadAt
+        }))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `nocturne-backup-v2-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Backup v2 exported');
+    }
+
+    async function importBackupJsonV2(file) {
+      try {
+        const data = JSON.parse(await file.text());
+        if (data.prefs) { prefs = { ...prefs, ...data.prefs }; savePrefs(); applyGlobalTheme(); }
+        if (Array.isArray(data.playlists)) for (const pl of data.playlists) await DB.put('playlists', pl);
+        if (Array.isArray(data.subcategories)) for (const sc of data.subcategories) await DB.put('subcategories', sc);
+        if (Array.isArray(data.books)) {
+          for (const rec of data.books) {
+            const ex = state.books.find(b => b.id === rec.id || b.title === rec.title);
+            if (ex) { Object.assign(ex, { lastPage: rec.lastPage ?? ex.lastPage, lastScrollRatio: rec.lastScrollRatio ?? ex.lastScrollRatio, percent: rec.percent ?? ex.percent, finished: Boolean(rec.finished), pinnedNote: rec.pinnedNote ?? ex.pinnedNote, notes: rec.notes || ex.notes, bookmarks: rec.bookmarks || ex.bookmarks, subcategory: rec.subcategory ?? ex.subcategory }); await DB.put('books', ex); }
+          }
+        }
+        showToast('Backup v2 restored');
+        await refreshAllData();
+      } catch { showToast('Invalid backup JSON file'); }
+    }
+
+    /* -----------------------------------------------------------------
+     * N. EVENT BINDINGS
+     * ----------------------------------------------------------------- */
+    function bindEvents() {
+      $('btn-import-pdf').onclick = () => $('pdf-file-input').click();
+      $('pdf-file-input').onchange = async (e) => { await handleFileImportList(e.target.files); e.target.value = ''; };
+      $('btn-export-backup').onclick = exportBackupJsonV2;
+      $('btn-import-backup').onclick = () => $('backup-file-input').click();
+      $('backup-file-input').onchange = async (e) => { if (e.target.files?.[0]) await importBackupJsonV2(e.target.files[0]); e.target.value = ''; };
+      $('btn-open-guide').onclick = () => $('modal-guide').classList.remove('hidden');
+      $('btn-lib-settings').onclick = () => openDrawer('drawer-display');
+      $('sidebar-btn-settings').onclick = () => openDrawer('drawer-display');
+      $('btn-open-quickjump').onclick = openQuickJump;
+      $('quickjump-input').oninput = (e) => renderQuickJump(e.target.value);
+      $('btn-create-playlist').onclick = () => openPlaylistModal(null);
+      $('sidebar-btn-new-playlist').onclick = () => openPlaylistModal(null);
+
+      document.querySelectorAll('[data-nav-view]').forEach(btn => btn.onclick = () => switchNavView(btn.dataset.navView));
+      document.querySelectorAll('[data-layout]').forEach(btn => btn.onclick = () => { prefs.layout = btn.dataset.layout; savePrefs(); applyGlobalTheme(); showToast(`Layout: ${btn.dataset.layout.toUpperCase()}`); });
+      document.querySelectorAll('#discover-source-tabs button').forEach(btn => btn.onclick = () => { state.discoverSource = btn.dataset.source; renderDiscoverView(); });
+      document.querySelectorAll('[data-close]').forEach(node => node.onclick = () => closeOverlay(node.dataset.close));
+
+      $('btn-toggle-search').onclick = () => {
+        const open = el.searchWrap.style.maxHeight && el.searchWrap.style.maxHeight !== '0px';
+        el.searchWrap.style.maxHeight = open ? '0px' : '64px';
+        if (!open) setTimeout(() => el.searchInput.focus(), 120);
+      };
+      el.searchInput.oninput = (e) => { state.search = e.target.value; el.btnClearSearch.classList.toggle('hidden', !state.search); renderLibraryContent(); };
+      $('btn-clear-search').onclick = () => { state.search = ''; el.searchInput.value = ''; el.btnClearSearch.classList.add('hidden'); renderLibraryContent(); };
+      el.sortSelect.value = prefs.sort;
+      el.sortSelect.onchange = (e) => { prefs.sort = e.target.value; savePrefs(); renderLibraryContent(); };
+      $('btn-view-grid').onclick = () => { prefs.view = 'grid'; savePrefs(); renderLibraryContent(); };
+      $('btn-view-list').onclick = () => { prefs.view = 'list'; savePrefs(); renderLibraryContent(); };
+
+      // Theme & Custom Theme Studio
+      document.querySelectorAll('#theme-picker button').forEach(btn => btn.onclick = () => { prefs.customTheme = null; prefs.theme = btn.dataset.theme; savePrefs(); applyGlobalTheme(); });
+      const checkContrast = () => $('ct-contrast-warn').classList.toggle('hidden', contrastRatio($('ct-bg').value, $('ct-text').value) >= 4.5);
+      ['ct-bg', 'ct-text'].forEach(id => $(id).oninput = checkContrast);
+      $('btn-apply-custom-theme').onclick = () => {
+        prefs.customTheme = { bg: $('ct-bg').value, surface: $('ct-surface').value, text: $('ct-text').value, accent: $('ct-accent').value };
+        prefs.matchSystemTheme = false; savePrefs(); applyGlobalTheme(); showToast('Custom theme applied');
+      };
+      $('btn-reset-custom-theme').onclick = () => { prefs.customTheme = null; prefs.theme = 'oled'; savePrefs(); applyGlobalTheme(); showToast('Reset to OLED Black'); };
+      $('toggle-reduced-transparency').onchange = (e) => { prefs.reducedTransparency = e.target.checked; savePrefs(); applyGlobalTheme(); };
+      $('toggle-match-system').onchange = (e) => { prefs.matchSystemTheme = e.target.checked; savePrefs(); applyGlobalTheme(); };
+      $('toggle-mini-pill').onchange = (e) => { prefs.showMiniPill = e.target.checked; savePrefs(); applyReaderVisualSettings(); };
+      $('toggle-focus-guide').onchange = (e) => { prefs.focusGuide = e.target.checked; savePrefs(); applyReaderVisualSettings(); };
+
+      // Reader HUD
+      $('btn-reader-back').onclick = () => closeReader(true);
+      $('btn-toggle-autoscroll').onclick = toggleAutoScrollPill;
+      $('btn-toggle-bookmark').onclick = toggleBookmarkCurrentPage;
+      $('btn-open-notes').onclick = () => openDrawer('drawer-notes');
+      $('btn-open-display').onclick = () => openDrawer('drawer-display');
+      $('btn-open-pages').onclick = () => openDrawer('drawer-pages');
+      $('btn-pin-progress').onclick = () => { openDrawer('drawer-notes'); setTimeout(() => $('quick-memory-input').focus(), 200); };
+      $('btn-toggle-spread').onclick = () => {
+        if (!state.book || (state.book.readingMode !== 'book' && state.book.readingMode !== 'manga')) { showToast('Switch to Paged L→R or R→L for Spread'); return; }
+        state.book.dualSpread = !state.book.dualSpread; applyReaderVisualSettings(); renderSingleBookPage(state.book.lastPage); scheduleProgressSave(true);
+      };
+      $('btn-toggle-fullscreen').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.().catch(() => {}); };
+      $('btn-quick-filter').onclick = () => { if (!state.book) return; state.book.pageFilter = FILTER_ORDER[(FILTER_ORDER.indexOf(state.book.pageFilter) + 1) % FILTER_ORDER.length]; applyReaderVisualSettings(); scheduleProgressSave(true); };
+      $('btn-resume-top').onclick = () => { el.resumeBanner.classList.add('hidden'); goToPage(1, 0); };
+
+      // Auto-scroll pill
+      $('btn-as-play').onclick = () => state.autoScrollRunning ? stopAutoScroll() : startAutoScroll();
+      $('btn-as-slower').onclick = () => { state.autoScrollSpeed = clamp(Number((state.autoScrollSpeed - 0.25).toFixed(2)), 0.5, 3.0); el.asSpeedLbl.textContent = `${state.autoScrollSpeed.toFixed(1)}×`; };
+      $('btn-as-faster').onclick = () => { state.autoScrollSpeed = clamp(Number((state.autoScrollSpeed + 0.25).toFixed(2)), 0.5, 3.0); el.asSpeedLbl.textContent = `${state.autoScrollSpeed.toFixed(1)}×`; };
+      $('btn-as-close').onclick = () => { state.autoScrollOpen = false; stopAutoScroll(); el.asPill.classList.add('hidden'); };
+
+      // Scrubber
+      $('btn-prev-page').onclick = () => stepPage(state.book?.readingMode === 'manga' ? 1 : -1);
+      $('btn-next-page').onclick = () => stepPage(state.book?.readingMode === 'manga' ? -1 : 1);
+      el.scrubber.oninput = (e) => { const pg = Number(e.target.value); const pct = state.totalPages <= 1 ? 100 : ((pg - 1) / (state.totalPages - 1)) * 100; el.scrubberPageLbl.textContent = `Page ${pg} of ${state.totalPages}`; el.scrubberPctLbl.textContent = fmtPct(pct); el.scrubberFill.style.width = `${pct}%`; };
+      el.scrubber.onchange = (e) => goToPage(Number(e.target.value), 0);
+
+      // Reading mode switching
+      document.querySelectorAll('#mode-picker button').forEach(btn => btn.onclick = async () => {
+        if (!state.book || !state.pdfDoc) return;
+        const m = btn.dataset.mode; if (m === state.book.readingMode) return;
+        const cur = state.book.lastPage || 1;
+        state.book.readingMode = m; el.readerModeBadge.textContent = MODE_LABELS[m]; applyReaderVisualSettings();
+        state.isRestoring = true;
+        if (m === 'manhwa') await mountStripMode(cur, 0, state.readerSessionId);
+        else if (m === 'horizontal') await mountHorizontalStripMode(cur, 0, state.readerSessionId);
+        else await mountPagedMode(cur, state.readerSessionId);
+        requestAnimationFrame(() => { state.isRestoring = false; updateReaderReadouts(); });
+        scheduleProgressSave(true); showToast(`Mode: ${MODE_LABELS[m]}`);
+      });
+      $('toggle-spread').onchange = (e) => { if (!state.book) return; state.book.dualSpread = e.target.checked; renderSingleBookPage(state.book.lastPage); scheduleProgressSave(true); };
+      document.querySelectorAll('#filter-picker button').forEach(btn => btn.onclick = () => { if (!state.book) return; state.book.pageFilter = btn.dataset.filter; applyReaderVisualSettings(); scheduleProgressSave(true); });
+      document.querySelectorAll('#gap-picker button').forEach(btn => btn.onclick = () => { if (!state.book) return; state.book.pageGap = Number(btn.dataset.gap); updateStripHorizontalOverflow(); scheduleProgressSave(true); });
+      $('disp-zoom-slider').oninput = (e) => { if (!state.book) return; state.book.zoom = Number(e.target.value); $('disp-zoom-val').textContent = `${state.book.zoom}%`; if (state.book.readingMode === 'manhwa') updateStripHorizontalOverflow(); };
+      $('disp-zoom-slider').onchange = () => { if (!state.book) return; if (state.book.readingMode === 'manhwa') ensureVisibleStripPages(false); else renderSingleBookPage(state.book.lastPage); scheduleProgressSave(true); };
+      $('disp-bright-slider').oninput = (e) => { if (!state.book) return; state.book.brightness = Number(e.target.value); $('disp-bright-val').textContent = `${state.book.brightness}%`; document.documentElement.style.setProperty('--page-brightness', String(state.book.brightness / 100)); };
+      $('disp-bright-slider').onchange = () => scheduleProgressSave(true);
+
+      // Scroll listener
+      let scrollRaf = null;
+      el.viewport.addEventListener('scroll', () => {
+        if (!state.readerOpen || !state.book || state.isRestoring) return;
+        if (state.book.readingMode !== 'manhwa' && state.book.readingMode !== 'horizontal') return;
+        if (scrollRaf) return;
+        scrollRaf = requestAnimationFrame(() => {
+          scrollRaf = null;
+          if (!state.book) return;
+          const pos = computeStripReadingPosition();
+          state.book.lastPage = pos.page; state.book.lastScrollRatio = pos.scrollRatio; state.book.percent = pos.percent;
+          if (pos.percent >= 99.5) state.book.finished = true;
+          updateReaderReadouts(); ensureVisibleStripPages(false); scheduleProgressSave(false);
+        });
+      }, { passive: true });
+
+      // Tap zones
+      el.viewport.addEventListener('pointerdown', (e) => { state.tapStartX = e.clientX; state.tapStartY = e.clientY; state.tapStartTime = Date.now(); });
+      el.viewport.addEventListener('pointerup', (e) => {
+        if (!state.readerOpen || !state.book) return;
+        if (Math.abs(e.clientX - state.tapStartX) > 12 || Math.abs(e.clientY - state.tapStartY) > 12 || Date.now() - state.tapStartTime > 360) return;
+        if (state.book.readingMode === 'manhwa' || state.book.readingMode === 'horizontal') setHudVisible(!state.hudVisible);
+        else {
+          const isRtl = state.book.readingMode === 'manga';
+          if (e.clientX < window.innerWidth * 0.28) stepPage(isRtl ? 1 : -1);
+          else if (e.clientX > window.innerWidth * 0.72) stepPage(isRtl ? -1 : 1);
+          else setHudVisible(!state.hudVisible);
+        }
+      });
+
+      // Notes & Pages tabs
+      $('ntab-notes').onclick = () => { state.notesTab = 'notes'; renderNotesDrawer(); };
+      $('ntab-bookmarks').onclick = () => { state.notesTab = 'bookmarks'; renderNotesDrawer(); };
+      $('ptab-thumbs').onclick = () => { state.pagesTab = 'thumbs'; renderPagesDrawer(); };
+      $('ptab-outline').onclick = () => { state.pagesTab = 'outline'; renderPagesDrawer(); };
+      $('btn-save-quick-memo').onclick = () => {
+        if (!state.book) return;
+        const txt = $('quick-memory-input').value.trim();
+        state.book.pinnedNote = txt;
+        if (txt) state.book.notes = [{ id: uid('nt'), kind: 'note', page: state.book.lastPage || 1, scrollRatio: state.book.lastScrollRatio || 0, percent: state.book.percent || 0, text: txt, ts: Date.now() }, ...(state.book.notes || [])].slice(0, 60);
+        scheduleProgressSave(true); updateReaderReadouts(); renderNotesDrawer(); showToast('Memory note saved');
+      };
+      $('btn-copy-md-notes').onclick = () => { if (state.book) copyTextSafe(`# ${state.book.title}\nProgress: ${fmtPct(state.book.percent)} (p.${state.book.lastPage}/${state.totalPages})\n${state.book.pinnedNote || ''}`); };
+
+      // Playlist Modal
+      $('btn-pl-save').onclick = async () => {
+        const name = $('pl-name-input').value.trim();
+        if (!name) { showToast('Enter a playlist name'); return; }
+        const bookIds = Array.from($('pl-books-checklist').querySelectorAll('input:checked')).map(i => i.value);
+        const pl = { id: state.editingPlaylistId || uid('pl'), name, description: $('pl-desc-input').value.trim(), bookIds, updatedAt: Date.now() };
+        await DB.put('playlists', pl);
+        closeOverlay('modal-playlist');
+        showToast('Playlist saved');
+        await refreshAllData();
+      };
+      $('btn-pl-delete').onclick = async () => {
+        if (!state.editingPlaylistId) return;
+        await DB.remove('playlists', state.editingPlaylistId);
+        closeOverlay('modal-playlist');
+        showToast('Playlist deleted');
+        await refreshAllData();
+      };
+
+      // Book Info Modal
+      $('btn-info-save').onclick = async () => {
+        const b = state.books.find(x => x.id === state.infoModalBookId); if (!b) return;
+        b.title = $('info-title-input').value.trim() || b.title;
+        b.pinnedNote = $('info-note-input').value.trim();
+        b.subcategory = $('info-subcat-select').value;
+        const t = document.querySelector('#info-type-picker button[data-selected="1"]')?.dataset.type;
+        if (t) { b.type = t; b.readingMode = t; }
+        await DB.put('books', b); closeOverlay('modal-book-info'); showToast('Saved changes'); await refreshAllData();
+      };
+      $('btn-info-toggle-done').onclick = async () => {
+        const b = state.books.find(x => x.id === state.infoModalBookId); if (!b) return;
+        b.finished = !b.finished; if (b.finished) b.percent = 100;
+        await DB.put('books', b); closeOverlay('modal-book-info'); await refreshAllData();
+      };
+      $('btn-info-reset-progress').onclick = async () => {
+        const b = state.books.find(x => x.id === state.infoModalBookId); if (!b) return;
+        b.lastPage = 1; b.lastScrollRatio = 0; b.percent = 0; b.finished = false;
+        await DB.put('books', b); closeOverlay('modal-book-info'); await refreshAllData();
+      };
+      $('btn-info-delete').onclick = async () => {
+        await DB.remove('books', state.infoModalBookId);
+        await DB.remove('files', state.infoModalBookId);
+        closeOverlay('modal-book-info'); showToast('Deleted from library'); await refreshAllData();
+      };
+
+      // Keyboard Shortcuts
+      window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openQuickJump(); return; }
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+        if (!state.readerOpen) return;
+        if (e.key === 'Escape') closeReader(true);
+        else if (e.key.toLowerCase() === 'f') $('btn-toggle-fullscreen').click();
+        else if (e.key.toLowerCase() === 's') $('btn-toggle-spread').click();
+        else if (e.key.toLowerCase() === 'b') toggleBookmarkCurrentPage();
+        else if (e.key.toLowerCase() === 'n') openDrawer('drawer-notes');
+        else if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+          e.preventDefault();
+          if (state.book.readingMode === 'manhwa') el.viewport.scrollBy({ top: el.viewport.clientHeight * 0.72, behavior: 'smooth' });
+          else if (state.book.readingMode === 'horizontal') el.viewport.scrollBy({ left: el.viewport.clientWidth * 0.72, behavior: 'smooth' });
+          else stepPage(state.book.readingMode === 'manga' ? -1 : 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (state.book.readingMode === 'manhwa') el.viewport.scrollBy({ top: -el.viewport.clientHeight * 0.72, behavior: 'smooth' });
+          else if (state.book.readingMode === 'horizontal') el.viewport.scrollBy({ left: -el.viewport.clientWidth * 0.72, behavior: 'smooth' });
+          else stepPage(state.book.readingMode === 'manga' ? 1 : -1);
+        }
+      });
+
+      // Desktop drag & drop
+      let dragC = 0;
+      el.libView.addEventListener('dragenter', (e) => { e.preventDefault(); dragC++; $('drop-overlay').classList.remove('hidden'); });
+      el.libView.addEventListener('dragover', (e) => e.preventDefault());
+      el.libView.addEventListener('dragleave', () => { dragC = Math.max(0, dragC - 1); if (!dragC) $('drop-overlay').classList.add('hidden'); });
+      el.libView.addEventListener('drop', async (e) => { e.preventDefault(); dragC = 0; $('drop-overlay').classList.add('hidden'); if (e.dataTransfer?.files?.length) await handleFileImportList(e.dataTransfer.files); });
+    }
+
+    /* -----------------------------------------------------------------
+     * O. BOOTSTRAP
+     * ----------------------------------------------------------------- */
+    async function init() {
+      applyGlobalTheme();
+      bindEvents();
+      try {
+        await DB.open();
+        await requestPersistentStorage();
+        await seedDemoSamplesIfEmpty();
+      } catch {
+        $('storage-diagnostic-banner').classList.remove('hidden');
+      }
+      await refreshAllData();
+    }
+    window.addEventListener('DOMContentLoaded', init);
+  })();
+  </script>
+</body>
+</html>
